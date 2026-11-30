@@ -11,14 +11,28 @@ import {
 } from 'react-native';
 import CustomButton from '../components/CustomButton';
 import FormInput, { type TextInputRef } from '../components/FormInput';
+import MuscleGroupSelector from '../components/MuscleGroupSelector';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 import { MUSCLE_GROUPS } from '../context/WorkoutContext';
 import { useWorkouts } from '../hooks/useWorkouts';
 import type { MainTabScreenProps } from '../navigation/types';
-import type { MuscleGroup, WorkoutFormErrors, WorkoutFormValues } from '../types';
+import type { WorkoutFormErrors, WorkoutFormValues } from '../types';
 import { hasValidationErrors, validateWorkoutForm } from '../utils/validation';
 
 type Props = MainTabScreenProps<'AddWorkout'>;
+
+interface SetRepPreset {
+  readonly label: string;
+  readonly sets: string;
+  readonly reps: string;
+}
+
+const SET_REP_PRESETS: readonly SetRepPreset[] = [
+  { label: '3 × 12 Klasik', sets: '3', reps: '12' },
+  { label: '4 × 10 Hacim', sets: '4', reps: '10' },
+  { label: '4 × 8 Güç', sets: '4', reps: '8' },
+  { label: '5 × 5 Kuvvet', sets: '5', reps: '5' },
+];
 
 const INITIAL_FORM_VALUES: WorkoutFormValues = {
   title: '',
@@ -72,23 +86,27 @@ export default function AddWorkoutScreen({
     }
   };
 
+  const applyPreset = (preset: SetRepPreset): void => {
+    setFormValues((prev) => ({ ...prev, sets: preset.sets, reps: preset.reps }));
+    setFormErrors((prev) => ({ ...prev, sets: undefined, reps: undefined }));
+    weightInputRef.current?.focus();
+  };
+
   const handleSaveWorkout = (): void => {
     Keyboard.dismiss();
     const validationErrors = validateWorkoutForm(formValues);
-
     if (hasValidationErrors(validationErrors)) {
       setFormErrors(validationErrors);
       setSubmitWarning('Lütfen formdaki hatalı veya eksik alanları düzeltin.');
       return;
     }
 
-    const normalizedWeight = Number(formValues.weightKg.replace(',', '.').trim());
     addWorkout({
       title: formValues.title,
       muscleGroup: formValues.muscleGroup,
       sets: Number(formValues.sets),
       reps: Number(formValues.reps),
-      weightKg: normalizedWeight,
+      weightKg: Number(formValues.weightKg.replace(',', '.').trim()),
       durationMin: Number(formValues.durationMin),
       notes: formValues.notes,
     });
@@ -110,9 +128,9 @@ export default function AddWorkoutScreen({
         contentContainerStyle={styles.contentContainer}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.heading}>Yeni Antrenman Ekle</Text>
+        <Text style={styles.heading}>Yeni Antrenman Kaydı</Text>
         <Text style={styles.subheading}>
-          Hareket detaylarını girerek günlük antrenman kaydını oluştur.
+          Hareket bilgilerini girerek günlük çalışma kaydını oluştur.
         </Text>
 
         {submitWarning ? (
@@ -125,33 +143,30 @@ export default function AddWorkoutScreen({
           label="Hareket / Antrenman Adı *"
           value={formValues.title}
           onChangeText={(text) => updateField('title', text)}
-          placeholder="Örn: Incline Dumbbell Press"
+          placeholder="Örn: Eğimli Sehpa Dambıl Göğüs Pres"
           errorMessage={formErrors.title}
           returnKeyType="next"
           onSubmitEditing={() => setsInputRef.current?.focus()}
         />
 
         <Text style={styles.groupLabel}>Hedef Kas Grubu *</Text>
-        <View style={styles.muscleChipContainer}>
-          {MUSCLE_GROUPS.map((group: MuscleGroup) => {
-            const isSelected = formValues.muscleGroup === group;
-            return (
-              <Pressable
-                key={group}
-                onPress={() => updateField('muscleGroup', group)}
-                style={[styles.muscleChip, isSelected && styles.muscleChipSelected]}
-              >
-                <Text
-                  style={[
-                    styles.muscleChipText,
-                    isSelected && styles.muscleChipTextSelected,
-                  ]}
-                >
-                  {group}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <MuscleGroupSelector
+          options={MUSCLE_GROUPS}
+          selectedOption={formValues.muscleGroup}
+          onSelect={(group) => updateField('muscleGroup', group)}
+        />
+
+        <Text style={styles.groupLabel}>Hızlı Set × Tekrar Şablonu</Text>
+        <View style={styles.presetRow}>
+          {SET_REP_PRESETS.map((preset) => (
+            <Pressable
+              key={preset.label}
+              onPress={() => applyPreset(preset)}
+              style={styles.presetChip}
+            >
+              <Text style={styles.presetChipText}>{preset.label}</Text>
+            </Pressable>
+          ))}
         </View>
 
         <View style={styles.rowFields}>
@@ -214,10 +229,10 @@ export default function AddWorkoutScreen({
 
         <FormInput
           ref={notesInputRef}
-          label="Notlar (İsteğe Bağlı)"
+          label="Antrenman Notları (İsteğe Bağlı)"
           value={formValues.notes}
           onChangeText={(text) => updateField('notes', text)}
-          placeholder="Antrenman hissi, RPE veya tempo notu..."
+          placeholder="Tempo, dinlenme süresi veya form notu..."
           returnKeyType="done"
           blurOnSubmit
           onSubmitEditing={() => Keyboard.dismiss()}
@@ -231,29 +246,11 @@ export default function AddWorkoutScreen({
 }
 
 const styles = StyleSheet.create({
-  keyboardContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  contentContainer: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xxl,
-  },
-  heading: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-    marginBottom: SPACING.xs,
-  },
-  subheading: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-    marginBottom: SPACING.md,
-  },
+  keyboardContainer: { flex: 1, backgroundColor: COLORS.background },
+  screen: { flex: 1, backgroundColor: COLORS.background },
+  contentContainer: { padding: SPACING.md, paddingBottom: SPACING.xxl },
+  heading: { color: COLORS.text, fontSize: FONT_SIZES.xl, fontWeight: '800', marginBottom: SPACING.xs },
+  subheading: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, marginBottom: SPACING.md },
   warningBox: {
     backgroundColor: COLORS.errorSoft,
     borderRadius: BORDER_RADIUS.md,
@@ -262,48 +259,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.error,
   },
-  warningText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-  },
-  groupLabel: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-    marginBottom: SPACING.sm,
-  },
-  muscleChipContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-  muscleChip: {
-    backgroundColor: COLORS.surface,
+  warningText: { color: COLORS.error, fontSize: FONT_SIZES.sm, fontWeight: '600' },
+  groupLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, fontWeight: '600', marginBottom: SPACING.sm },
+  presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.md },
+  presetChip: {
+    backgroundColor: COLORS.card,
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.full,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.sm,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  muscleChipSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  muscleChipText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '600',
-  },
-  muscleChipTextSelected: {
-    color: COLORS.text,
-  },
-  rowFields: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-  halfField: {
-    flex: 1,
-  },
+  presetChipText: { color: COLORS.secondary, fontSize: FONT_SIZES.xs, fontWeight: '600' },
+  rowFields: { flexDirection: 'row', gap: SPACING.sm },
+  halfField: { flex: 1 },
 });

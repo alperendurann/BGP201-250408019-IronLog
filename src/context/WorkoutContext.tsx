@@ -19,41 +19,42 @@ export const MUSCLE_GROUPS: readonly MuscleGroup[] = [
 const INITIAL_WORKOUTS: Workout[] = [
   {
     id: 'w-1',
-    title: 'Barbell Bench Press',
+    title: 'Düz Sehpa Halter Göğüs Pres',
     muscleGroup: 'Göğüs',
     sets: 4,
     reps: 10,
     weightKg: 70,
     durationMin: 25,
-    notes: 'Son sette drop set uygulandı, form temizdi.',
+    notes: 'Son sette kontrollü indiriş uygulandı, form çok temizdi.',
     date: '2026-11-28',
   },
   {
     id: 'w-2',
-    title: 'Romanian Deadlift',
+    title: 'Romen Halter Arka Bacak Kaldırış',
     muscleGroup: 'Bacak',
     sets: 4,
     reps: 8,
     weightKg: 95,
     durationMin: 30,
-    notes: 'Arka bacak gerilimi kontrollü tutuldu.',
+    notes: 'Arka bacak gerilimi korundu, bel düz tutuldu.',
     date: '2026-11-29',
   },
   {
     id: 'w-3',
-    title: 'Lat Pulldown',
+    title: 'Geniş Tutuş Kanat Çekiş',
     muscleGroup: 'Sırt',
     sets: 3,
     reps: 12,
     weightKg: 55,
     durationMin: 20,
-    notes: 'Omuzlar aşağıda sabitlendi, tam sıkıştırma yapıldı.',
+    notes: 'Omuzlar aşağıda sabitlendi, alt noktada tam sıkıştırma yapıldı.',
     date: '2026-11-30',
   },
 ];
 
 const INITIAL_PROFILE: AthleteProfile = {
   athleteName: 'Alperen Duran',
+  bodyWeightKg: 78,
   weeklyTargetWorkouts: 4,
   favoriteMuscleGroup: 'Göğüs',
 };
@@ -68,23 +69,34 @@ export interface NewWorkoutInput {
   notes: string;
 }
 
+export interface UpdateProfileInput {
+  athleteName: string;
+  bodyWeightKg: number;
+  weeklyTargetWorkouts: number;
+  favoriteMuscleGroup: MuscleGroup;
+}
+
 export interface WorkoutContextValue {
   workouts: Workout[];
   profile: AthleteProfile;
   stats: WorkoutSummaryStats;
   addWorkout: (input: NewWorkoutInput) => Workout;
   deleteWorkout: (workoutId: string) => void;
-  updateWeeklyTarget: (target: number) => void;
+  updateProfile: (input: UpdateProfileInput) => void;
   getWorkoutById: (workoutId: string) => Workout | undefined;
 }
 
-export const WorkoutContext = createContext<WorkoutContextValue | undefined>(undefined);
+export const WorkoutContext = createContext<WorkoutContextValue | undefined>(
+  undefined
+);
 
 interface WorkoutProviderProps {
   children: React.ReactNode;
 }
 
-export function WorkoutProvider({ children }: WorkoutProviderProps): React.JSX.Element {
+export function WorkoutProvider({
+  children,
+}: WorkoutProviderProps): React.JSX.Element {
   const [workouts, setWorkouts] = useState<Workout[]>(INITIAL_WORKOUTS);
   const [profile, setProfile] = useState<AthleteProfile>(INITIAL_PROFILE);
 
@@ -107,16 +119,18 @@ export function WorkoutProvider({ children }: WorkoutProviderProps): React.JSX.E
   };
 
   const deleteWorkout = (workoutId: string): void => {
-    setWorkouts((prevWorkouts) => prevWorkouts.filter((item) => item.id !== workoutId));
+    setWorkouts((prevWorkouts) =>
+      prevWorkouts.filter((item) => item.id !== workoutId)
+    );
   };
 
-  const updateWeeklyTarget = (target: number): void => {
-    if (target >= 1 && target <= 14) {
-      setProfile((prevProfile) => ({
-        ...prevProfile,
-        weeklyTargetWorkouts: target,
-      }));
-    }
+  const updateProfile = (input: UpdateProfileInput): void => {
+    setProfile({
+      athleteName: input.athleteName.trim(),
+      bodyWeightKg: input.bodyWeightKg,
+      weeklyTargetWorkouts: input.weeklyTargetWorkouts,
+      favoriteMuscleGroup: input.favoriteMuscleGroup,
+    });
   };
 
   const getWorkoutById = (workoutId: string): Workout | undefined => {
@@ -130,12 +144,14 @@ export function WorkoutProvider({ children }: WorkoutProviderProps): React.JSX.E
         totalSets: acc.totalSets + item.sets,
         totalVolumeKg: acc.totalVolumeKg + item.sets * item.reps * item.weightKg,
         totalDurationMin: acc.totalDurationMin + item.durationMin,
+        maxWeightKg: Math.max(acc.maxWeightKg, item.weightKg),
       }),
       {
         totalWorkouts: 0,
         totalSets: 0,
         totalVolumeKg: 0,
         totalDurationMin: 0,
+        maxWeightKg: 0,
       }
     );
   }, [workouts]);
@@ -146,7 +162,7 @@ export function WorkoutProvider({ children }: WorkoutProviderProps): React.JSX.E
     stats,
     addWorkout,
     deleteWorkout,
-    updateWeeklyTarget,
+    updateProfile,
     getWorkoutById,
   };
 

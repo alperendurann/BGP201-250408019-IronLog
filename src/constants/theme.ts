@@ -7,6 +7,7 @@ export interface ColorPalette {
   readonly primarySoft: string;
   readonly secondary: string;
   readonly accent: string;
+  readonly accentSoft: string;
   readonly text: string;
   readonly textSecondary: string;
   readonly textMuted: string;
@@ -37,11 +38,13 @@ export interface Spacing {
 }
 
 export interface BorderRadius {
+  readonly xs: number;
   readonly sm: number;
   readonly md: number;
   readonly lg: number;
   readonly xl: number;
-  readonly full: number;
+  readonly pill: number;
+  readonly avatar: number;
 }
 
 export const COLORS: ColorPalette = {
@@ -53,6 +56,7 @@ export const COLORS: ColorPalette = {
   primarySoft: '#331B14',
   secondary: '#FF8A50',
   accent: '#00E676',
+  accentSoft: '#0F2E20',
   text: '#FFFFFF',
   textSecondary: '#A0A0AB',
   textMuted: '#6E6E7A',
@@ -83,9 +87,11 @@ export const SPACING: Spacing = {
 };
 
 export const BORDER_RADIUS: BorderRadius = {
+  xs: 4,
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 24,
-  full: 999,
+  xl: 20,
+  pill: 18,
+  avatar: 36,
 };

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import CustomButton from '../components/CustomButton';
 import StatCard from '../components/StatCard';
 import WorkoutCard from '../components/WorkoutCard';
@@ -19,6 +20,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
     stats.totalWorkouts / Math.max(1, profile.weeklyTargetWorkouts)
   );
   const progressPercent = Math.round(progressRatio * 100);
+  const estimatedCalories = stats.totalDurationMin * 7;
 
   const handleOpenDetail = (workoutId: string): void => {
     navigation.navigate('WorkoutDetail', { workoutId });
@@ -30,21 +32,38 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
       contentContainerStyle={styles.contentContainer}
     >
       <View style={styles.heroCard}>
-        <Text style={styles.greetingLabel}>Hoş geldin, {profile.athleteName}</Text>
-        <Text style={styles.heroTitle}>IronLog Antrenman Günlüğü</Text>
+        <View style={styles.heroTopRow}>
+          <View style={styles.heroTextColumn}>
+            <Text style={styles.greetingLabel}>Hoş geldin, {profile.athleteName}</Text>
+            <Text style={styles.heroTitle}>Bugünkü Hedefine Odaklan</Text>
+          </View>
+          <View style={styles.recordBadge}>
+            <Ionicons name="trophy-outline" size={FONT_SIZES.sm} color={COLORS.accent} />
+            <Text style={styles.recordBadgeText}>{stats.maxWeightKg} kg Rekor</Text>
+          </View>
+        </View>
+
         <Text style={styles.heroSubtitle}>
-          Haftalık hedef ilerlemesi: {stats.totalWorkouts} / {profile.weeklyTargetWorkouts} antrenman (%{progressPercent})
+          Haftalık ilerleme: {stats.totalWorkouts} / {profile.weeklyTargetWorkouts} antrenman (%{progressPercent})
         </Text>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
         </View>
-        <CustomButton
-          title="+ Yeni Antrenman Kaydet"
-          onPress={() => navigation.navigate('AddWorkout')}
-        />
+
+        <View style={styles.heroActions}>
+          <CustomButton
+            title="+ Yeni Antrenman Kaydet"
+            onPress={() => navigation.navigate('AddWorkout')}
+          />
+          <CustomButton
+            title="Egzersiz Kütüphanesini Keşfet"
+            variant="secondary"
+            onPress={() => navigation.navigate('Exercises')}
+          />
+        </View>
       </View>
 
-      <Text style={styles.sectionTitle}>Genel Performans Özeti</Text>
+      <Text style={styles.sectionTitle}>Performans Özeti</Text>
       <View style={styles.statsRow}>
         <StatCard
           label="Antrenman"
@@ -61,6 +80,17 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
           value={`${stats.totalVolumeKg} kg`}
           iconName="barbell-outline"
         />
+      </View>
+
+      <View style={styles.energyStrip}>
+        <View style={styles.energyItem}>
+          <Ionicons name="time-outline" size={FONT_SIZES.md} color={COLORS.secondary} />
+          <Text style={styles.energyText}>Toplam Süre: {stats.totalDurationMin} dk</Text>
+        </View>
+        <View style={styles.energyItem}>
+          <Ionicons name="flame-outline" size={FONT_SIZES.md} color={COLORS.accent} />
+          <Text style={styles.energyText}>Tahmini: {estimatedCalories} kcal</Text>
+        </View>
       </View>
 
       <View style={styles.sectionHeaderRow}>
@@ -109,6 +139,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    marginBottom: SPACING.xs,
+  },
+  heroTextColumn: {
+    flex: 1,
+  },
   greetingLabel: {
     color: COLORS.secondary,
     fontSize: FONT_SIZES.sm,
@@ -119,24 +159,41 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: FONT_SIZES.xl,
     fontWeight: '800',
-    marginBottom: SPACING.xs,
+  },
+  recordBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    backgroundColor: COLORS.accentSoft,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.sm,
+  },
+  recordBadgeText: {
+    color: COLORS.accent,
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '700',
   },
   heroSubtitle: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZES.sm,
-    marginBottom: SPACING.md,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.sm,
   },
   progressTrack: {
     height: SPACING.sm,
     backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.full,
+    borderRadius: BORDER_RADIUS.xs,
     overflow: 'hidden',
     marginBottom: SPACING.md,
   },
   progressFill: {
     height: '100%',
     backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.full,
+    borderRadius: BORDER_RADIUS.xs,
+  },
+  heroActions: {
+    gap: SPACING.sm,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -158,7 +215,29 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     gap: SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
+  energyStrip: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     marginBottom: SPACING.lg,
+  },
+  energyItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  energyText: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '600',
   },
   emptyCard: {
     backgroundColor: COLORS.card,

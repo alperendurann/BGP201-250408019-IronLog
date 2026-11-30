@@ -2,6 +2,7 @@ import React from 'react';
 import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { COLORS, FONT_SIZES } from '../constants/theme';
+import ExerciseDetailScreen from '../screens/ExerciseDetailScreen';
 import WorkoutDetailScreen from '../screens/WorkoutDetailScreen';
 import TabNavigator from './TabNavigator';
 import type { RootStackParamList } from './types';
@@ -27,6 +28,9 @@ export default function AppNavigator(): React.JSX.Element {
     <NavigationContainer theme={NAVIGATION_DARK_THEME}>
       <Stack.Navigator
         screenOptions={{
+          headerTitleAlign: 'center',
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: 'minimal',
           headerStyle: {
             backgroundColor: COLORS.surface,
           },
@@ -49,6 +53,11 @@ export default function AppNavigator(): React.JSX.Element {
           name="WorkoutDetail"
           component={WorkoutDetailScreen}
           options={{ title: 'Antrenman Detayı' }}
+        />
+        <Stack.Screen
+          name="ExerciseDetail"
+          component={ExerciseDetailScreen}
+          options={{ title: 'Hareket Rehberi' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

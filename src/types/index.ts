@@ -7,6 +7,8 @@ export type MuscleGroup =
   | 'Karın'
   | 'Tüm Vücut';
 
+export type DifficultyLevel = 'Başlangıç' | 'Orta' | 'İleri';
+
 export interface Workout {
   id: string;
   title: string;
@@ -39,8 +41,15 @@ export interface WorkoutFormErrors {
 
 export interface AthleteProfile {
   athleteName: string;
+  bodyWeightKg: number;
   weeklyTargetWorkouts: number;
   favoriteMuscleGroup: MuscleGroup;
+}
+
+export interface ProfileFormErrors {
+  athleteName?: string;
+  bodyWeightKg?: string;
+  weeklyTargetWorkouts?: string;
 }
 
 export interface WorkoutSummaryStats {
@@ -48,53 +57,30 @@ export interface WorkoutSummaryStats {
   totalSets: number;
   totalVolumeKg: number;
   totalDurationMin: number;
+  maxWeightKg: number;
 }
 
-export interface WgerCategory {
-  id: number;
+export interface RemoteExerciseRaw {
+  id: string;
   name: string;
-}
-
-export interface WgerMuscle {
-  id: number;
-  name: string;
-  name_en: string;
-}
-
-export interface WgerEquipment {
-  id: number;
-  name: string;
-}
-
-export interface WgerTranslation {
-  id: number;
-  name: string;
-  description: string;
-  language: number;
-}
-
-export interface WgerExerciseItem {
-  id: number;
-  category: WgerCategory;
-  muscles: WgerMuscle[];
-  muscles_secondary: WgerMuscle[];
-  equipment: WgerEquipment[];
-  translations: WgerTranslation[];
-}
-
-export interface WgerExerciseResponse {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: WgerExerciseItem[];
+  level: string;
+  equipment: string | null;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  instructions: string[];
+  category: string;
+  images: string[];
 }
 
 export interface ApiExercise {
-  id: number;
+  id: string;
   name: string;
   muscleGroup: MuscleGroup;
-  categoryLabel: string;
   equipmentLabel: string;
+  difficulty: DifficultyLevel;
+  recommendedPlan: string;
   primaryMuscles: string[];
   description: string;
+  steps: string[];
+  frameUrls: readonly [string, string];
 }

@@ -9,6 +9,8 @@ export interface StatCardProps {
   iconName: keyof typeof Ionicons.glyphMap;
 }
 
+const ICON_BOX_SIZE = 36;
+
 export default function StatCard({
   label,
   value,
@@ -17,10 +19,19 @@ export default function StatCard({
   return (
     <View style={styles.card}>
       <View style={styles.iconBadge}>
-        <Ionicons name={iconName} size={FONT_SIZES.lg} color={COLORS.primary} />
+        <Ionicons name={iconName} size={FONT_SIZES.md} color={COLORS.primary} />
       </View>
-      <Text style={styles.valueText}>{value}</Text>
-      <Text style={styles.labelText}>{label}</Text>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
+        style={styles.valueText}
+      >
+        {value}
+      </Text>
+      <Text numberOfLines={1} style={styles.labelText}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -33,10 +44,11 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
+    alignItems: 'flex-start',
   },
   iconBadge: {
-    width: SPACING.xl + SPACING.xs,
-    height: SPACING.xl + SPACING.xs,
+    width: ICON_BOX_SIZE,
+    height: ICON_BOX_SIZE,
     borderRadius: BORDER_RADIUS.sm,
     backgroundColor: COLORS.primarySoft,
     alignItems: 'center',

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import CustomButton from '../components/CustomButton';
+import MuscleGroupSelector from '../components/MuscleGroupSelector';
 import WorkoutCard from '../components/WorkoutCard';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 import { MUSCLE_GROUPS } from '../context/WorkoutContext';
@@ -27,66 +28,46 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
   };
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.contentContainer}
-    >
-      <View style={styles.summaryBanner}>
-        <View>
-          <Text style={styles.summaryTitle}>Toplam {workouts.length} Kayıt</Text>
+    <View style={styles.screen}>
+      <View style={styles.topHeaderArea}>
+        <View style={styles.summaryBanner}>
+          <Text style={styles.summaryTitle}>Toplam {workouts.length} Antrenman Kaydı</Text>
           <Text style={styles.summarySubtitle}>
-            Toplam Süre: {stats.totalDurationMin} dk • Hacim: {stats.totalVolumeKg} kg
+            Toplam Süre: {stats.totalDurationMin} dk • Toplam Hacim: {stats.totalVolumeKg} kg
           </Text>
         </View>
+
+        <MuscleGroupSelector
+          options={FILTER_OPTIONS}
+          selectedOption={selectedFilter}
+          onSelect={setSelectedFilter}
+          horizontal
+        />
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-      >
-        {FILTER_OPTIONS.map((option) => {
-          const isSelected = option === selectedFilter;
-          return (
-            <Pressable
-              key={option}
-              onPress={() => setSelectedFilter(option)}
-              style={[styles.filterChip, isSelected && styles.filterChipActive]}
-            >
-              <Text
-                style={[
-                  styles.filterChipText,
-                  isSelected && styles.filterChipTextActive,
-                ]}
-              >
-                {option}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <ScrollView contentContainerStyle={styles.listContent}>
+        {filteredWorkouts.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>Kayıt Bulunamadı</Text>
+            <Text style={styles.emptyDescription}>
+              Seçili kas grubunda henüz antrenman kaydı bulunmuyor. Yeni bir hareket ekleyebilirsin.
+            </Text>
+            <CustomButton
+              title="Yeni Antrenman Ekle"
+              onPress={() => navigation.navigate('AddWorkout')}
+            />
+          </View>
+        ) : (
+          filteredWorkouts.map((item) => (
+            <WorkoutCard
+              key={item.id}
+              workout={item}
+              onPress={handleOpenDetail}
+            />
+          ))
+        )}
       </ScrollView>
-
-      {filteredWorkouts.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>Kayıt Bulunamadı</Text>
-          <Text style={styles.emptyDescription}>
-            Seçili kas grubunda henüz antrenman kaydı yok. Yeni bir hareket ekleyebilirsin.
-          </Text>
-          <CustomButton
-            title="Yeni Antrenman Ekle"
-            onPress={() => navigation.navigate('AddWorkout')}
-          />
-        </View>
-      ) : (
-        filteredWorkouts.map((item) => (
-          <WorkoutCard
-            key={item.id}
-            workout={item}
-            onPress={handleOpenDetail}
-          />
-        ))
-      )}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -95,51 +76,34 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  contentContainer: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xxl,
+  topHeaderArea: {
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    backgroundColor: COLORS.background,
   },
   summaryBanner: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.md,
     padding: SPACING.md,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   summaryTitle: {
     color: COLORS.text,
-    fontSize: FONT_SIZES.lg,
+    fontSize: FONT_SIZES.md,
     fontWeight: '700',
     marginBottom: SPACING.xs,
   },
   summarySubtitle: {
     color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
+    fontSize: FONT_SIZES.xs,
   },
-  filterRow: {
-    gap: SPACING.sm,
-    paddingBottom: SPACING.md,
-  },
-  filterChip: {
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  filterChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  filterChipText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-  },
-  filterChipTextActive: {
-    color: COLORS.text,
+  listContent: {
+    padding: SPACING.md,
+    paddingBottom: SPACING.xxl,
   },
   emptyCard: {
     backgroundColor: COLORS.card,

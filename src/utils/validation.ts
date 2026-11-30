@@ -1,10 +1,18 @@
-import type { WorkoutFormErrors, WorkoutFormValues } from '../types';
+import type {
+  ProfileFormErrors,
+  WorkoutFormErrors,
+  WorkoutFormValues,
+} from '../types';
 
 const MIN_TITLE_LENGTH = 2;
 const MAX_SETS = 30;
 const MAX_REPS = 200;
 const MAX_WEIGHT_KG = 600;
 const MAX_DURATION_MIN = 300;
+const MIN_BODY_WEIGHT_KG = 30;
+const MAX_BODY_WEIGHT_KG = 250;
+const MIN_WEEKLY_TARGET = 1;
+const MAX_WEEKLY_TARGET = 14;
 
 export function validateWorkoutForm(values: WorkoutFormValues): WorkoutFormErrors {
   const errors: WorkoutFormErrors = {};
@@ -34,21 +42,65 @@ export function validateWorkoutForm(values: WorkoutFormValues): WorkoutFormError
   const parsedWeight = Number(normalizedWeight);
   if (!normalizedWeight) {
     errors.weightKg = 'Ağırlık (kg) zorunludur (vücut ağırlığı için 0 yazabilirsiniz).';
-  } else if (Number.isNaN(parsedWeight) || parsedWeight < 0 || parsedWeight > MAX_WEIGHT_KG) {
+  } else if (
+    Number.isNaN(parsedWeight) ||
+    parsedWeight < 0 ||
+    parsedWeight > MAX_WEIGHT_KG
+  ) {
     errors.weightKg = `Ağırlık 0 ile ${MAX_WEIGHT_KG} kg arasında geçerli bir sayı olmalıdır.`;
   }
 
   const parsedDuration = Number(values.durationMin);
   if (!values.durationMin.trim()) {
     errors.durationMin = 'Süre (dk) zorunludur.';
-  } else if (!Number.isInteger(parsedDuration) || parsedDuration < 1 || parsedDuration > MAX_DURATION_MIN) {
+  } else if (
+    !Number.isInteger(parsedDuration) ||
+    parsedDuration < 1 ||
+    parsedDuration > MAX_DURATION_MIN
+  ) {
     errors.durationMin = `Süre 1 ile ${MAX_DURATION_MIN} dakika arasında tam sayı olmalıdır.`;
   }
 
   return errors;
 }
 
-export function hasValidationErrors(errors: WorkoutFormErrors): boolean {
+export function validateProfileForm(
+  athleteName: string,
+  bodyWeightInput: string,
+  weeklyTargetInput: string
+): ProfileFormErrors {
+  const errors: ProfileFormErrors = {};
+
+  if (athleteName.trim().length < 2) {
+    errors.athleteName = 'Sporcu adı en az 2 karakter olmalıdır.';
+  }
+
+  const parsedWeight = Number(bodyWeightInput.replace(',', '.').trim());
+  if (
+    !bodyWeightInput.trim() ||
+    Number.isNaN(parsedWeight) ||
+    parsedWeight < MIN_BODY_WEIGHT_KG ||
+    parsedWeight > MAX_BODY_WEIGHT_KG
+  ) {
+    errors.bodyWeightKg = `Vücut ağırlığı ${MIN_BODY_WEIGHT_KG} ile ${MAX_BODY_WEIGHT_KG} kg arasında olmalıdır.`;
+  }
+
+  const parsedTarget = Number(weeklyTargetInput.trim());
+  if (
+    !weeklyTargetInput.trim() ||
+    !Number.isInteger(parsedTarget) ||
+    parsedTarget < MIN_WEEKLY_TARGET ||
+    parsedTarget > MAX_WEEKLY_TARGET
+  ) {
+    errors.weeklyTargetWorkouts = `Haftalık hedef ${MIN_WEEKLY_TARGET} ile ${MAX_WEEKLY_TARGET} gün arasında tam sayı olmalıdır.`;
+  }
+
+  return errors;
+}
+
+export function hasValidationErrors(
+  errors: WorkoutFormErrors | ProfileFormErrors
+): boolean {
   return Object.keys(errors).length > 0;
 }
 

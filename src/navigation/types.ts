@@ -4,11 +4,12 @@ import type {
   NavigatorScreenParams,
 } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { MuscleGroup } from '../types';
+import type { ApiExercise, MuscleGroup } from '../types';
 
 export type MainTabParamList = {
   Home: undefined;
   Workouts: undefined;
+  Exercises: undefined;
   AddWorkout:
     | {
         prefillTitle?: string;
@@ -21,6 +22,7 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   WorkoutDetail: { workoutId: string };
+  ExerciseDetail: { exercise: ApiExercise };
 };
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =

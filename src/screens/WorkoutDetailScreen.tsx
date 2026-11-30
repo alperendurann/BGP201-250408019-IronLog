@@ -24,6 +24,17 @@ export default function WorkoutDetailScreen({
   }
 
   const totalVolume = workout.sets * workout.reps * workout.weightKg;
+  const estimatedCalories = workout.durationMin * 7;
+
+  const handleRepeatWorkout = (): void => {
+    navigation.navigate('MainTabs', {
+      screen: 'AddWorkout',
+      params: {
+        prefillTitle: workout.title,
+        prefillMuscleGroup: workout.muscleGroup,
+      },
+    });
+  };
 
   const handleConfirmDelete = (): void => {
     Alert.alert(
@@ -53,7 +64,7 @@ export default function WorkoutDetailScreen({
           <Text style={styles.badgeText}>{workout.muscleGroup}</Text>
         </View>
         <Text style={styles.title}>{workout.title}</Text>
-        <Text style={styles.dateLabel}>Tarih: {workout.date}</Text>
+        <Text style={styles.dateLabel}>Kayıt Tarihi: {workout.date}</Text>
       </View>
 
       <View style={styles.metricsGrid}>
@@ -76,7 +87,10 @@ export default function WorkoutDetailScreen({
       </View>
 
       <View style={styles.volumeCard}>
-        <Text style={styles.volumeLabel}>Toplam Antrenman Hacmi</Text>
+        <View>
+          <Text style={styles.volumeLabel}>Toplam Çalışma Hacmi</Text>
+          <Text style={styles.calorieSub}>Tahmini Harcama: {estimatedCalories} kcal</Text>
+        </View>
         <Text style={styles.volumeValue}>{totalVolume} kg</Text>
       </View>
 
@@ -88,6 +102,11 @@ export default function WorkoutDetailScreen({
       </View>
 
       <CustomButton
+        title="Bu Hareketi Tekrar Kaydet"
+        variant="secondary"
+        onPress={handleRepeatWorkout}
+      />
+      <CustomButton
         title="Antrenman Kaydını Sil"
         variant="danger"
         onPress={handleConfirmDelete}
@@ -97,10 +116,7 @@ export default function WorkoutDetailScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+  screen: { flex: 1, backgroundColor: COLORS.background },
   contentContainer: {
     padding: SPACING.md,
     paddingBottom: SPACING.xxl,
@@ -114,11 +130,7 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     gap: SPACING.md,
   },
-  missingTitle: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '700',
-  },
+  missingTitle: { color: COLORS.text, fontSize: FONT_SIZES.lg, fontWeight: '700' },
   headerCard: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.lg,
@@ -134,26 +146,15 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.sm,
     marginBottom: SPACING.sm,
   },
-  badgeText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '700',
-  },
+  badgeText: { color: COLORS.primary, fontSize: FONT_SIZES.xs, fontWeight: '700' },
   title: {
     color: COLORS.text,
     fontSize: FONT_SIZES.xl,
     fontWeight: '800',
     marginBottom: SPACING.xs,
   },
-  dateLabel: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-  },
-  metricsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
+  dateLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm },
+  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   metricBox: {
     flex: 1,
     minWidth: '45%',
@@ -170,10 +171,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginBottom: SPACING.xs,
   },
-  metricLabel: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.xs,
-  },
+  metricLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs },
   volumeCard: {
     backgroundColor: COLORS.cardElevated,
     borderRadius: BORDER_RADIUS.md,
@@ -184,16 +182,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  volumeLabel: {
+  volumeLabel: { color: COLORS.text, fontSize: FONT_SIZES.md, fontWeight: '700' },
+  calorieSub: {
     color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
+    fontSize: FONT_SIZES.xs,
+    marginTop: SPACING.xs,
   },
-  volumeValue: {
-    color: COLORS.accent,
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-  },
+  volumeValue: { color: COLORS.accent, fontSize: FONT_SIZES.xl, fontWeight: '800' },
   notesCard: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.md,
@@ -207,8 +202,5 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: SPACING.sm,
   },
-  notesBody: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-  },
+  notesBody: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm },
 });
