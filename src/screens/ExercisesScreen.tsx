@@ -4,15 +4,16 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  SectionList,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import CustomButton from '../components/CustomButton';
 import ExerciseCard from '../components/ExerciseCard';
 import MuscleGroupSelector from '../components/MuscleGroupSelector';
+import SearchBar from '../components/SearchBar';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 import { MUSCLE_GROUPS } from '../context/WorkoutContext';
 import type { MainTabScreenProps } from '../navigation/types';
@@ -21,15 +22,20 @@ import type { ApiExercise, MuscleGroup } from '../types';
 
 type Props = MainTabScreenProps<'Exercises'>;
 type CategoryFilter = 'Tümü' | MuscleGroup;
+type ViewMode = 'flat' | 'grouped';
+
+interface ExerciseSection {
+  title: string;
+  countLabel: string;
+  data: ApiExercise[];
+}
 
 const FILTER_OPTIONS: readonly CategoryFilter[] = ['Tümü', ...MUSCLE_GROUPS];
-const SEARCH_BAR_HEIGHT = 46;
+const TOGGLE_HEIGHT = 30;
 
 function formatCurrentTime(): string {
   const now = new Date();
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
 export default function ExercisesScreen({ navigation }: Props): React.JSX.Element {
@@ -39,6 +45,7 @@ export default function ExercisesScreen({ navigation }: Props): React.JSX.Elemen
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('Tümü');
+  const [viewMode, setViewMode] = useState<ViewMode>('flat');
   const [lastUpdatedTime, setLastUpdatedTime] = useState<string>('');
 
   const loadExercises = useCallback(async (asRefresh = false): Promise<void> => {
@@ -54,11 +61,11 @@ export default function ExercisesScreen({ navigation }: Props): React.JSX.Elemen
       setExercises(result);
       setLastUpdatedTime(formatCurrentTime());
     } catch (err: unknown) {
-      const message =
+      setErrorMessage(
         err instanceof Error
           ? err.message
-          : 'Egzersiz kütüphanesi yüklenirken bir hata oluştu.';
-      setErrorMessage(message);
+          : 'Egzersiz kütüphanesi yüklenirken bir hata oluştu.'
+      );
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -81,6 +88,27 @@ export default function ExercisesScreen({ navigation }: Props): React.JSX.Elemen
       return matchesCategory && matchesQuery;
     });
   }, [exercises, searchQuery, selectedCategory]);
+
+  const groupedExercises = useMemo<ExerciseSection[]>(() => {
+    const map = new Map<MuscleGroup, ApiExercise[]>();
+    for (const ex of filteredExercises) {
+      const list = map.get(ex.muscleGroup) ?? [];
+      list.push(ex);
+      map.set(ex.muscleGroup, list);
+    }
+    const sections: ExerciseSection[] = [];
+    for (const group of MUSCLE_GROUPS) {
+      const items = map.get(group);
+      if (items && items.length > 0) {
+        sections.push({
+          title: group,
+          countLabel: `${items.length} hareket`,
+          data: items,
+        });
+      }
+    }
+    return sections;
+  }, [filteredExercises]);
 
   const handleOpenDetail = (exercise: ApiExercise): void => {
     navigation.navigate('ExerciseDetail', { exercise });
@@ -108,50 +136,40 @@ export default function ExercisesScreen({ navigation }: Props): React.JSX.Elemen
   if (errorMessage) {
     return (
       <View style={styles.stateContainer}>
-        <Ionicons
-          name="alert-circle-outline"
-          size={FONT_SIZES.title}
-          color={COLORS.error}
-        />
+        <Ionicons name="alert-circle-outline" size={FONT_SIZES.title} color={COLORS.error} />
         <Text style={styles.errorTitle}>Bağlantı Hatası</Text>
         <Text style={styles.errorMessageText}>{errorMessage}</Text>
-        <CustomButton
-          title="Tekrar Dene"
-          onPress={() => {
-            void loadExercises(false);
-          }}
-        />
+        <CustomButton title="Tekrar Dene" onPress={() => void loadExercises(false)} />
       </View>
     );
   }
 
+  const refreshControlNode = (
+    <RefreshControl
+      refreshing={isRefreshing}
+      onRefresh={() => void loadExercises(true)}
+      tintColor={COLORS.primary}
+      colors={[COLORS.primary]}
+    />
+  );
+
+  const emptyNode = (
+    <View style={styles.emptyBox}>
+      <Text style={styles.stateTitle}>Eşleşen Hareket Bulunamadı</Text>
+      <Text style={styles.stateSubtitle}>
+        Arama kelimesini veya seçili kas grubu filtresini değiştirmeyi dene.
+      </Text>
+    </View>
+  );
+
   return (
     <View style={styles.screen}>
       <View style={styles.topControls}>
-        <View style={styles.searchBar}>
-          <Ionicons
-            name="search-outline"
-            size={FONT_SIZES.md}
-            color={COLORS.textMuted}
-          />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Hareket veya ekipman ara..."
-            placeholderTextColor={COLORS.textMuted}
-            style={styles.searchInput}
-            returnKeyType="search"
-          />
-          {searchQuery.length > 0 ? (
-            <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
-              <Ionicons
-                name="close-circle"
-                size={FONT_SIZES.md}
-                color={COLORS.textSecondary}
-              />
-            </Pressable>
-          ) : null}
-        </View>
+        <SearchBar
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Hareket veya ekipman ara..."
+        />
 
         <MuscleGroupSelector
           options={FILTER_OPTIONS}
@@ -162,53 +180,60 @@ export default function ExercisesScreen({ navigation }: Props): React.JSX.Elemen
 
         <View style={styles.statusRow}>
           <Text style={styles.statusText}>
-            {filteredExercises.length} hareket listeleniyor
+            {filteredExercises.length} hareket{lastUpdatedTime ? ` • ${lastUpdatedTime}` : ''}
           </Text>
-          {lastUpdatedTime ? (
-            <Text style={styles.statusText}>Son yenileme: {lastUpdatedTime}</Text>
-          ) : null}
+          <Pressable
+            onPress={() => setViewMode((m) => (m === 'flat' ? 'grouped' : 'flat'))}
+            style={[styles.groupToggle, viewMode === 'grouped' && styles.groupToggleActive]}
+          >
+            <Ionicons
+              name={viewMode === 'grouped' ? 'albums' : 'list'}
+              size={FONT_SIZES.xs}
+              color={viewMode === 'grouped' ? COLORS.primary : COLORS.textSecondary}
+            />
+            <Text style={[styles.toggleText, viewMode === 'grouped' && styles.toggleTextActive]}>
+              {viewMode === 'grouped' ? 'Gruplu Görünüm' : 'Grupla'}
+            </Text>
+          </Pressable>
         </View>
       </View>
 
-      <FlatList
-        data={filteredExercises}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={() => {
-              void loadExercises(true);
-            }}
-            tintColor={COLORS.primary}
-            colors={[COLORS.primary]}
-          />
-        }
-        renderItem={({ item }) => (
-          <ExerciseCard
-            exercise={item}
-            onPressDetail={handleOpenDetail}
-            onQuickAdd={handleQuickAdd}
-          />
-        )}
-        ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.stateTitle}>Eşleşen Hareket Bulunamadı</Text>
-            <Text style={styles.stateSubtitle}>
-              Arama kelimesini veya seçili kas grubu filtresini değiştirmeyi dene.
-            </Text>
-          </View>
-        }
-      />
+      {viewMode === 'flat' ? (
+        <FlatList
+          data={filteredExercises}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          refreshControl={refreshControlNode}
+          renderItem={({ item }) => (
+            <ExerciseCard exercise={item} onPressDetail={handleOpenDetail} onQuickAdd={handleQuickAdd} />
+          )}
+          ListEmptyComponent={emptyNode}
+        />
+      ) : (
+        <SectionList
+          sections={groupedExercises}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          stickySectionHeadersEnabled={false}
+          refreshControl={refreshControlNode}
+          renderSectionHeader={({ section }) => (
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{section.title}</Text>
+              <Text style={styles.sectionCount}>{section.countLabel}</Text>
+            </View>
+          )}
+          renderItem={({ item }) => (
+            <ExerciseCard exercise={item} onPressDetail={handleOpenDetail} onQuickAdd={handleQuickAdd} />
+          )}
+          ListEmptyComponent={emptyNode}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+  screen: { flex: 1, backgroundColor: COLORS.background },
   topControls: {
     paddingHorizontal: SPACING.md,
     paddingTop: SPACING.md,
@@ -217,76 +242,42 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  searchBar: {
-    height: SEARCH_BAR_HEIGHT,
+  statusRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: SPACING.xs },
+  statusText: { color: COLORS.textMuted, fontSize: FONT_SIZES.xs },
+  groupToggle: {
+    height: TOGGLE_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: SPACING.xs,
+    paddingHorizontal: SPACING.sm + SPACING.xs,
+    borderRadius: BORDER_RADIUS.sm,
     backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.md,
-    paddingHorizontal: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: SPACING.sm,
-    gap: SPACING.sm,
   },
-  searchInput: {
-    flex: 1,
-    height: '100%',
-    color: COLORS.text,
-    fontSize: FONT_SIZES.md,
-    paddingVertical: 0,
-  },
-  statusRow: {
+  groupToggleActive: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.primary },
+  toggleText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs, fontWeight: '600' },
+  toggleTextActive: { color: COLORS.primary, fontWeight: '700' },
+  listContent: { padding: SPACING.md, paddingBottom: SPACING.xxl },
+  sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingBottom: SPACING.xs,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.primary,
+    marginBottom: SPACING.sm,
+    marginTop: SPACING.xs,
   },
-  statusText: {
-    color: COLORS.textMuted,
-    fontSize: FONT_SIZES.xs,
-  },
-  listContent: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xxl,
-  },
-  stateContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SPACING.xl,
-    gap: SPACING.md,
-  },
-  stateTitle: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  stateSubtitle: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-    textAlign: 'center',
-  },
-  errorTitle: {
-    color: COLORS.error,
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-  },
-  errorMessageText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-    textAlign: 'center',
-    marginBottom: SPACING.xs,
-  },
-  emptyBox: {
-    backgroundColor: COLORS.card,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: SPACING.xs,
-  },
+  sectionTitle: { color: COLORS.text, fontSize: FONT_SIZES.md, fontWeight: '800' },
+  sectionCount: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs, fontWeight: '600' },
+  stateContainer: { flex: 1, backgroundColor: COLORS.background, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.md },
+  stateTitle: { color: COLORS.text, fontSize: FONT_SIZES.lg, fontWeight: '700', textAlign: 'center' },
+  stateSubtitle: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, textAlign: 'center' },
+  errorTitle: { color: COLORS.error, fontSize: FONT_SIZES.xl, fontWeight: '800' },
+  errorMessageText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, textAlign: 'center', marginBottom: SPACING.xs },
+  emptyBox: { backgroundColor: COLORS.card, borderRadius: BORDER_RADIUS.lg, padding: SPACING.xl, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, gap: SPACING.xs },
 });
