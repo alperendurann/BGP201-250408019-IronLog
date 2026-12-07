@@ -26,6 +26,10 @@ export default function WorkoutDetailScreen({
   const totalVolume = workout.sets * workout.reps * workout.weightKg;
   const estimatedCalories = workout.durationMin * 7;
 
+  const handleEditWorkout = (): void => {
+    navigation.navigate('EditWorkout', { workoutId: workout.id });
+  };
+
   const handleRepeatWorkout = (): void => {
     navigation.navigate('MainTabs', {
       screen: 'AddWorkout',
@@ -46,8 +50,9 @@ export default function WorkoutDetailScreen({
           text: 'Sil',
           style: 'destructive',
           onPress: () => {
-            deleteWorkout(workout.id);
-            navigation.goBack();
+            void deleteWorkout(workout.id).then(() => {
+              navigation.goBack();
+            });
           },
         },
       ]
@@ -102,6 +107,10 @@ export default function WorkoutDetailScreen({
       </View>
 
       <CustomButton
+        title="Antrenman Kaydını Düzenle"
+        onPress={handleEditWorkout}
+      />
+      <CustomButton
         title="Bu Hareketi Tekrar Kaydet"
         variant="secondary"
         onPress={handleRepeatWorkout}
@@ -117,11 +126,7 @@ export default function WorkoutDetailScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.background },
-  contentContainer: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xxl,
-    gap: SPACING.md,
-  },
+  contentContainer: { padding: SPACING.md, paddingBottom: SPACING.xxl, gap: SPACING.md },
   centeredScreen: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -147,12 +152,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   badgeText: { color: COLORS.primary, fontSize: FONT_SIZES.xs, fontWeight: '700' },
-  title: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-    marginBottom: SPACING.xs,
-  },
+  title: { color: COLORS.text, fontSize: FONT_SIZES.xl, fontWeight: '800', marginBottom: SPACING.xs },
   dateLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm },
   metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   metricBox: {
@@ -165,12 +165,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     alignItems: 'center',
   },
-  metricValue: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-    marginBottom: SPACING.xs,
-  },
+  metricValue: { color: COLORS.text, fontSize: FONT_SIZES.xl, fontWeight: '800', marginBottom: SPACING.xs },
   metricLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs },
   volumeCard: {
     backgroundColor: COLORS.cardElevated,
@@ -183,11 +178,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   volumeLabel: { color: COLORS.text, fontSize: FONT_SIZES.md, fontWeight: '700' },
-  calorieSub: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.xs,
-    marginTop: SPACING.xs,
-  },
+  calorieSub: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs, marginTop: SPACING.xs },
   volumeValue: { color: COLORS.accent, fontSize: FONT_SIZES.xl, fontWeight: '800' },
   notesCard: {
     backgroundColor: COLORS.card,
@@ -196,11 +187,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  notesTitle: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-    marginBottom: SPACING.sm,
-  },
+  notesTitle: { color: COLORS.text, fontSize: FONT_SIZES.md, fontWeight: '700', marginBottom: SPACING.sm },
   notesBody: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm },
 });

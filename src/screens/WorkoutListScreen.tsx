@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
+  RefreshControl,
   SectionList,
   StyleSheet,
   Text,
@@ -33,7 +35,7 @@ const FILTER_OPTIONS: readonly FilterOption[] = ['Tümü', ...MUSCLE_GROUPS];
 const MODE_BTN_HEIGHT = 32;
 
 export default function WorkoutListScreen({ navigation }: Props): React.JSX.Element {
-  const { workouts } = useWorkouts();
+  const { workouts, isWorkoutsLoading, refreshWorkouts } = useWorkouts();
   const [selectedFilter, setSelectedFilter] = useState<FilterOption>('Tümü');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [listMode, setListMode] = useState<ListMode>('flat');
@@ -162,11 +164,23 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
         </View>
       </View>
 
-      {listMode === 'flat' ? (
+      {isWorkoutsLoading && workouts.length === 0 ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      ) : listMode === 'flat' ? (
         <FlatList
           data={filteredAndSortedWorkouts}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={isWorkoutsLoading}
+              onRefresh={() => void refreshWorkouts()}
+              tintColor={COLORS.primary}
+              colors={[COLORS.primary]}
+            />
+          }
           renderItem={({ item }) => (
             <WorkoutCard workout={item} onPress={handleOpenDetail} />
           )}
@@ -178,6 +192,14 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           stickySectionHeadersEnabled={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isWorkoutsLoading}
+              onRefresh={() => void refreshWorkouts()}
+              tintColor={COLORS.primary}
+              colors={[COLORS.primary]}
+            />
+          }
           renderSectionHeader={({ section }) => (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionHeaderTitle}>{section.title}</Text>
@@ -231,6 +253,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   sortButtonText: { color: COLORS.secondary, fontSize: FONT_SIZES.xs, fontWeight: '700' },
+  loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   listContent: { padding: SPACING.md, paddingBottom: SPACING.xxl },
   sectionHeader: {
     flexDirection: 'row',

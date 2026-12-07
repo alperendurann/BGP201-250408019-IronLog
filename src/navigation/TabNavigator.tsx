@@ -1,8 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
+import AppHeader from '../components/AppHeader';
+import { COLORS, FONT_SIZES } from '../constants/theme';
 import AddWorkoutScreen from '../screens/AddWorkoutScreen';
 import ExercisesScreen from '../screens/ExercisesScreen';
 import HomeScreen from '../screens/HomeScreen';
@@ -11,7 +11,6 @@ import WorkoutListScreen from '../screens/WorkoutListScreen';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-const HEADER_BUTTON_SIZE = 36;
 
 function getTabIconName(
   routeName: keyof MainTabParamList,
@@ -34,36 +33,13 @@ function getTabIconName(
 export default function TabNavigator(): React.JSX.Element {
   return (
     <Tab.Navigator
-      screenOptions={({ route, navigation }) => ({
-        headerTitleAlign: 'center',
-        headerShadowVisible: false,
-        headerStyle: {
-          backgroundColor: COLORS.surface,
-          borderBottomWidth: 1,
-          borderBottomColor: COLORS.border,
-        },
-        headerTintColor: COLORS.text,
-        headerTitleStyle: {
-          fontWeight: '700',
-          fontSize: FONT_SIZES.lg,
-        },
-        headerRight: () =>
-          route.name !== 'Profile' ? (
-            <Pressable
-              onPress={() => navigation.navigate('Profile')}
-              hitSlop={8}
-              style={({ pressed }) => [
-                styles.headerActionButton,
-                pressed && styles.headerActionPressed,
-              ]}
-            >
-              <Ionicons
-                name="options-outline"
-                size={FONT_SIZES.md}
-                color={COLORS.textSecondary}
-              />
-            </Pressable>
-          ) : null,
+      screenOptions={({ route }) => ({
+        header: ({ options }) => (
+          <AppHeader
+            title={typeof options.title === 'string' ? options.title : route.name}
+          />
+        ),
+        tabBarAllowFontScaling: false,
         tabBarStyle: {
           backgroundColor: COLORS.surface,
           borderTopColor: COLORS.border,
@@ -87,45 +63,28 @@ export default function TabNavigator(): React.JSX.Element {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ title: 'IronLog' }}
+        options={{ title: 'Ana Sayfa', tabBarLabel: 'Ana Sayfa' }}
       />
       <Tab.Screen
         name="Workouts"
         component={WorkoutListScreen}
-        options={{ title: 'Günlük' }}
+        options={{ title: 'Antrenman Günlüğü', tabBarLabel: 'Günlük' }}
       />
       <Tab.Screen
         name="Exercises"
         component={ExercisesScreen}
-        options={{ title: 'Keşfet' }}
+        options={{ title: 'Egzersiz Rehberi', tabBarLabel: 'Rehber' }}
       />
       <Tab.Screen
         name="AddWorkout"
         component={AddWorkoutScreen}
-        options={{ title: 'Antrenman Ekle' }}
+        options={{ title: 'Antrenman Ekle', tabBarLabel: 'Ekle' }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{ title: 'Profil ve Hedefler' }}
+        options={{ title: 'Profil ve Ayarlar', tabBarLabel: 'Profil' }}
       />
     </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  headerActionButton: {
-    width: HEADER_BUTTON_SIZE,
-    height: HEADER_BUTTON_SIZE,
-    borderRadius: BORDER_RADIUS.pill,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: SPACING.md,
-  },
-  headerActionPressed: {
-    opacity: 0.75,
-  },
-});

@@ -1,5 +1,8 @@
 import type {
+  AuthFormErrors,
+  LoginFormValues,
   ProfileFormErrors,
+  RegisterFormValues,
   WorkoutFormErrors,
   WorkoutFormValues,
 } from '../types';
@@ -13,6 +16,46 @@ const MIN_BODY_WEIGHT_KG = 30;
 const MAX_BODY_WEIGHT_KG = 250;
 const MIN_WEEKLY_TARGET = 1;
 const MAX_WEEKLY_TARGET = 14;
+const MIN_PASSWORD_LENGTH = 6;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validateLoginForm(values: LoginFormValues): AuthFormErrors {
+  const errors: AuthFormErrors = {};
+  const trimmedEmail = values.email.trim();
+
+  if (!trimmedEmail) {
+    errors.email = 'E-posta adresi zorunludur.';
+  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = 'Geçerli bir e-posta adresi girin.';
+  }
+
+  if (!values.password) {
+    errors.password = 'Şifre zorunludur.';
+  } else if (values.password.length < MIN_PASSWORD_LENGTH) {
+    errors.password = `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalıdır.`;
+  }
+
+  return errors;
+}
+
+export function validateRegisterForm(values: RegisterFormValues): AuthFormErrors {
+  const errors = validateLoginForm({
+    email: values.email,
+    password: values.password,
+  });
+
+  if (values.fullName.trim().length < 2) {
+    errors.fullName = 'Ad Soyad en az 2 karakter olmalıdır.';
+  }
+
+  if (!values.confirmPassword) {
+    errors.confirmPassword = 'Şifre tekrarı zorunludur.';
+  } else if (values.confirmPassword !== values.password) {
+    errors.confirmPassword = 'Şifreler birbiriyle eşleşmiyor.';
+  }
+
+  return errors;
+}
 
 export function validateWorkoutForm(values: WorkoutFormValues): WorkoutFormErrors {
   const errors: WorkoutFormErrors = {};
@@ -99,17 +142,7 @@ export function validateProfileForm(
 }
 
 export function hasValidationErrors(
-  errors: WorkoutFormErrors | ProfileFormErrors
+  errors: WorkoutFormErrors | ProfileFormErrors | AuthFormErrors
 ): boolean {
   return Object.keys(errors).length > 0;
-}
-
-export function stripHtmlTags(rawHtml: string): string {
-  return rawHtml
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, ' ')
-    .trim();
 }

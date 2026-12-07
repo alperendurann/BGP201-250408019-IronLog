@@ -6,6 +6,11 @@ import type {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ApiExercise, MuscleGroup } from '../types';
 
+export type AuthStackParamList = {
+  Login: undefined;
+  Register: undefined;
+};
+
 export type MainTabParamList = {
   Home: undefined;
   Workouts: undefined;
@@ -22,8 +27,12 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   WorkoutDetail: { workoutId: string };
+  EditWorkout: { workoutId: string };
   ExerciseDetail: { exercise: ApiExercise };
 };
+
+export type AuthStackScreenProps<T extends keyof AuthStackParamList> =
+  NativeStackScreenProps<AuthStackParamList, T>;
 
 export type MainTabScreenProps<T extends keyof MainTabParamList> =
   CompositeScreenProps<

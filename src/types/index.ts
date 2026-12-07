@@ -9,8 +9,34 @@ export type MuscleGroup =
 
 export type DifficultyLevel = 'Başlangıç' | 'Orta' | 'İleri';
 
+export interface AuthUser {
+  uid: string;
+  email: string;
+  displayName: string;
+}
+
+export interface LoginFormValues {
+  email: string;
+  password: string;
+}
+
+export interface RegisterFormValues {
+  fullName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface AuthFormErrors {
+  fullName?: string;
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+}
+
 export interface Workout {
   id: string;
+  uid?: string;
   title: string;
   muscleGroup: MuscleGroup;
   sets: number;

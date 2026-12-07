@@ -52,6 +52,7 @@ export default function AddWorkoutScreen({
   const [formValues, setFormValues] = useState<WorkoutFormValues>(INITIAL_FORM_VALUES);
   const [formErrors, setFormErrors] = useState<WorkoutFormErrors>({});
   const [submitWarning, setSubmitWarning] = useState<string>('');
+  const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const setsInputRef = useRef<TextInputRef>(null);
   const repsInputRef = useRef<TextInputRef>(null);
@@ -92,7 +93,7 @@ export default function AddWorkoutScreen({
     weightInputRef.current?.focus();
   };
 
-  const handleSaveWorkout = (): void => {
+  const handleSaveWorkout = async (): Promise<void> => {
     Keyboard.dismiss();
     const validationErrors = validateWorkoutForm(formValues);
     if (hasValidationErrors(validationErrors)) {
@@ -101,21 +102,30 @@ export default function AddWorkoutScreen({
       return;
     }
 
-    addWorkout({
-      title: formValues.title,
-      muscleGroup: formValues.muscleGroup,
-      sets: Number(formValues.sets),
-      reps: Number(formValues.reps),
-      weightKg: Number(formValues.weightKg.replace(',', '.').trim()),
-      durationMin: Number(formValues.durationMin),
-      notes: formValues.notes,
-    });
+    setIsSaving(true);
+    try {
+      await addWorkout({
+        title: formValues.title,
+        muscleGroup: formValues.muscleGroup,
+        sets: Number(formValues.sets),
+        reps: Number(formValues.reps),
+        weightKg: Number(formValues.weightKg.replace(',', '.').trim()),
+        durationMin: Number(formValues.durationMin),
+        notes: formValues.notes,
+      });
 
-    setFormValues(INITIAL_FORM_VALUES);
-    setFormErrors({});
-    setSubmitWarning('');
-    navigation.setParams({ prefillTitle: undefined, prefillMuscleGroup: undefined });
-    navigation.navigate('Workouts');
+      setFormValues(INITIAL_FORM_VALUES);
+      setFormErrors({});
+      setSubmitWarning('');
+      navigation.setParams({ prefillTitle: undefined, prefillMuscleGroup: undefined });
+      navigation.navigate('Workouts');
+    } catch (err: unknown) {
+      setSubmitWarning(
+        err instanceof Error ? err.message : 'Kayıt eklenirken bir hata oluştu.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -239,7 +249,11 @@ export default function AddWorkoutScreen({
           multiline
         />
 
-        <CustomButton title="Antrenmanı Kaydet" onPress={handleSaveWorkout} />
+        <CustomButton
+          title={isSaving ? 'Kaydediliyor...' : 'Antrenmanı Kaydet'}
+          onPress={() => void handleSaveWorkout()}
+          disabled={isSaving}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -55,11 +55,11 @@ export const CURATED_EXERCISES_TR: Readonly<Record<string, CuratedExerciseMeta>>
     muscleGroup: 'Sırt',
   },
   Barbell_Squat: {
-    turkishName: 'Halter Çömelme (Squat)',
+    turkishName: 'Halter ile Çömelme',
     muscleGroup: 'Bacak',
   },
   Romanian_Deadlift: {
-    turkishName: 'Romen Halter Arka Bacak Kaldırış',
+    turkishName: 'Halter ile Arka Bacak Kaldırış',
     muscleGroup: 'Bacak',
   },
   Leg_Press: {
@@ -143,7 +143,7 @@ export const CURATED_EXERCISES_TR: Readonly<Record<string, CuratedExerciseMeta>>
     muscleGroup: 'Tüm Vücut',
   },
   'One-Arm_Kettlebell_Swings': {
-    turkishName: 'Kettlebell Patlayıcı Kalça Savurma',
+    turkishName: 'Kulplu Ağırlık ile Kalça Savurma',
     muscleGroup: 'Tüm Vücut',
   },
   Clean_and_Press: {
@@ -162,8 +162,8 @@ const EQUIPMENT_LABELS_TR: Readonly<Record<string, string>> = {
   cable: 'Kablo İstasyonu',
   machine: 'Spor Makinesi',
   'body only': 'Vücut Ağırlığı',
-  kettlebells: 'Kettlebell',
-  'e-z curl bar': 'Z-Bar',
+  kettlebells: 'Kulplu Ağırlık',
+  'e-z curl bar': 'Eğri Bar',
   other: 'Yardımcı Ekipman',
   bands: 'Direnç Bandı',
   'exercise ball': 'Pilates Topu',

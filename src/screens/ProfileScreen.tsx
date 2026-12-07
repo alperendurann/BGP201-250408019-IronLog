@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 import CustomButton from '../components/CustomButton';
 import FormInput from '../components/FormInput';
 import MuscleGroupSelector from '../components/MuscleGroupSelector';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 import { MUSCLE_GROUPS } from '../context/WorkoutContext';
+import { useAuth } from '../hooks/useAuth';
 import { useWorkouts } from '../hooks/useWorkouts';
 import type { MuscleGroup, ProfileFormErrors } from '../types';
 import { hasValidationErrors, validateProfileForm } from '../utils/validation';
@@ -23,28 +24,22 @@ function getInitials(fullName: string): string {
 }
 
 export default function ProfileScreen(): React.JSX.Element {
+  const { user, logout } = useAuth();
   const { workouts, profile, stats, updateProfile } = useWorkouts();
   const [nameInput, setNameInput] = useState<string>(profile.athleteName);
-  const [weightInput, setWeightInput] = useState<string>(
-    String(profile.bodyWeightKg)
-  );
-  const [targetInput, setTargetInput] = useState<string>(
-    String(profile.weeklyTargetWorkouts)
-  );
-  const [favoriteGroup, setFavoriteGroup] = useState<MuscleGroup>(
-    profile.favoriteMuscleGroup
-  );
+  const [weightInput, setWeightInput] = useState<string>(String(profile.bodyWeightKg));
+  const [targetInput, setTargetInput] = useState<string>(String(profile.weeklyTargetWorkouts));
+  const [favoriteGroup, setFavoriteGroup] = useState<MuscleGroup>(profile.favoriteMuscleGroup);
   const [errors, setErrors] = useState<ProfileFormErrors>({});
   const [savedBanner, setSavedBanner] = useState<string>('');
 
+  useEffect(() => {
+    setNameInput(profile.athleteName);
+  }, [profile.athleteName]);
+
   const handleSaveProfile = (): void => {
     Keyboard.dismiss();
-    const validationErrors = validateProfileForm(
-      nameInput,
-      weightInput,
-      targetInput
-    );
-
+    const validationErrors = validateProfileForm(nameInput, weightInput, targetInput);
     if (hasValidationErrors(validationErrors)) {
       setErrors(validationErrors);
       setSavedBanner('');
@@ -58,7 +53,18 @@ export default function ProfileScreen(): React.JSX.Element {
       favoriteMuscleGroup: favoriteGroup,
     });
     setErrors({});
-    setSavedBanner('Profil ve antrenman hedeflerin başarıyla güncellendi.');
+    setSavedBanner('Profil ve antrenman ayarların kaydedildi.');
+  };
+
+  const handleConfirmLogout = (): void => {
+    Alert.alert('Çıkış Yap', 'Mevcut oturumdan çıkış yapmak istiyor musun?', [
+      { text: 'İptal', style: 'cancel' },
+      {
+        text: 'Çıkış Yap',
+        style: 'destructive',
+        onPress: () => void logout(),
+      },
+    ]);
   };
 
   return (
@@ -72,17 +78,20 @@ export default function ProfileScreen(): React.JSX.Element {
           <Text style={styles.avatarInitials}>{getInitials(profile.athleteName)}</Text>
         </View>
         <Text style={styles.athleteName}>{profile.athleteName}</Text>
-        <View style={styles.pillsRow}>
-          <View style={styles.infoPill}>
-            <Text style={styles.infoPillText}>{profile.bodyWeightKg} kg</Text>
+        {user?.email ? <Text style={styles.emailText}>{user.email}</Text> : null}
+
+        <View style={styles.summaryGrid}>
+          <View style={styles.summaryBox}>
+            <Text style={styles.summaryValue}>{profile.bodyWeightKg} kg</Text>
+            <Text style={styles.summaryLabel}>Vücut Ağırlığı</Text>
           </View>
-          <View style={styles.infoPill}>
-            <Text style={styles.infoPillText}>
-              Hedef: Haftada {profile.weeklyTargetWorkouts} Gün
-            </Text>
+          <View style={styles.summaryBox}>
+            <Text style={styles.summaryValue}>{profile.weeklyTargetWorkouts} Gün</Text>
+            <Text style={styles.summaryLabel}>Haftalık Hedef</Text>
           </View>
-          <View style={styles.infoPill}>
-            <Text style={styles.infoPillText}>Favori: {profile.favoriteMuscleGroup}</Text>
+          <View style={styles.summaryBox}>
+            <Text style={styles.summaryValue}>{profile.favoriteMuscleGroup}</Text>
+            <Text style={styles.summaryLabel}>Favori Bölge</Text>
           </View>
         </View>
       </View>
@@ -102,37 +111,32 @@ export default function ProfileScreen(): React.JSX.Element {
           errorMessage={errors.athleteName}
         />
 
-        <View style={styles.rowFields}>
-          <View style={styles.halfField}>
-            <FormInput
-              label="Vücut Ağırlığı (kg)"
-              value={weightInput}
-              onChangeText={(text) => {
-                setWeightInput(text);
-                setErrors((prev) => ({ ...prev, bodyWeightKg: undefined }));
-                setSavedBanner('');
-              }}
-              placeholder="Örn: 78"
-              keyboardType="decimal-pad"
-              errorMessage={errors.bodyWeightKg}
-            />
-          </View>
-          <View style={styles.halfField}>
-            <FormInput
-              label="Haftalık Hedef (Gün)"
-              value={targetInput}
-              onChangeText={(text) => {
-                setTargetInput(text);
-                setErrors((prev) => ({ ...prev, weeklyTargetWorkouts: undefined }));
-                setSavedBanner('');
-              }}
-              placeholder="Örn: 4"
-              keyboardType="number-pad"
-              returnKeyType="done"
-              errorMessage={errors.weeklyTargetWorkouts}
-            />
-          </View>
-        </View>
+        <FormInput
+          label="Vücut Ağırlığı (kg)"
+          value={weightInput}
+          onChangeText={(text) => {
+            setWeightInput(text);
+            setErrors((prev) => ({ ...prev, bodyWeightKg: undefined }));
+            setSavedBanner('');
+          }}
+          placeholder="Örn: 78"
+          keyboardType="decimal-pad"
+          errorMessage={errors.bodyWeightKg}
+        />
+
+        <FormInput
+          label="Haftalık Antrenman Hedefi (Gün)"
+          value={targetInput}
+          onChangeText={(text) => {
+            setTargetInput(text);
+            setErrors((prev) => ({ ...prev, weeklyTargetWorkouts: undefined }));
+            setSavedBanner('');
+          }}
+          placeholder="Örn: 4"
+          keyboardType="number-pad"
+          returnKeyType="done"
+          errorMessage={errors.weeklyTargetWorkouts}
+        />
 
         <Text style={styles.fieldLabel}>Favori Kas Grubu</Text>
         <MuscleGroupSelector
@@ -153,9 +157,7 @@ export default function ProfileScreen(): React.JSX.Element {
         {MUSCLE_GROUPS.map((group) => {
           const count = workouts.filter((item) => item.muscleGroup === group).length;
           const percent =
-            stats.totalWorkouts > 0
-              ? Math.round((count / stats.totalWorkouts) * 100)
-              : 0;
+            stats.totalWorkouts > 0 ? Math.round((count / stats.totalWorkouts) * 100) : 0;
           return (
             <View key={group} style={styles.breakdownItem}>
               <View style={styles.breakdownHeader}>
@@ -171,17 +173,19 @@ export default function ProfileScreen(): React.JSX.Element {
           );
         })}
       </View>
+
+      <CustomButton
+        title="Oturumu Kapat (Çıkış Yap)"
+        variant="danger"
+        onPress={handleConfirmLogout}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.background },
-  contentContainer: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xxl,
-    gap: SPACING.md,
-  },
+  contentContainer: { padding: SPACING.md, paddingBottom: SPACING.xxl, gap: SPACING.md },
   profileCard: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.lg,
@@ -201,36 +205,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: SPACING.sm,
   },
-  avatarInitials: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-  },
-  athleteName: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-    marginBottom: SPACING.sm,
-  },
-  pillsRow: {
+  avatarInitials: { color: COLORS.primary, fontSize: FONT_SIZES.xl, fontWeight: '800' },
+  athleteName: { color: COLORS.text, fontSize: FONT_SIZES.xl, fontWeight: '800', marginBottom: SPACING.xs },
+  emailText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, marginBottom: SPACING.md },
+  summaryGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
+    width: '100%',
     gap: SPACING.sm,
+    marginTop: SPACING.xs,
   },
-  infoPill: {
+  summaryBox: {
+    flex: 1,
     backgroundColor: COLORS.surface,
-    paddingHorizontal: SPACING.sm + SPACING.xs,
-    paddingVertical: SPACING.xs,
-    borderRadius: BORDER_RADIUS.pill,
+    borderRadius: BORDER_RADIUS.md,
+    paddingVertical: SPACING.sm + SPACING.xs,
+    paddingHorizontal: SPACING.xs,
     borderWidth: 1,
     borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  infoPillText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '600',
-  },
+  summaryValue: { color: COLORS.text, fontSize: FONT_SIZES.sm, fontWeight: '800', marginBottom: SPACING.xs },
+  summaryLabel: { color: COLORS.textMuted, fontSize: FONT_SIZES.xs, textAlign: 'center' },
   formCard: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.lg,
@@ -238,26 +234,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  sectionTitle: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '700',
-    marginBottom: SPACING.md,
-  },
-  rowFields: { flexDirection: 'row', gap: SPACING.sm },
-  halfField: { flex: 1 },
-  fieldLabel: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-    marginBottom: SPACING.sm,
-  },
-  successText: {
-    color: COLORS.success,
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '600',
-    marginBottom: SPACING.sm,
-  },
+  sectionTitle: { color: COLORS.text, fontSize: FONT_SIZES.lg, fontWeight: '700', marginBottom: SPACING.md },
+  fieldLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, fontWeight: '600', marginBottom: SPACING.sm },
+  successText: { color: COLORS.success, fontSize: FONT_SIZES.xs, fontWeight: '600', marginBottom: SPACING.sm },
   breakdownCard: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.lg,
@@ -266,22 +245,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   breakdownItem: { marginBottom: SPACING.md },
-  breakdownHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: SPACING.xs,
-  },
+  breakdownHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: SPACING.xs },
   groupName: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, fontWeight: '600' },
   groupCount: { color: COLORS.text, fontSize: FONT_SIZES.xs, fontWeight: '700' },
-  barTrack: {
-    height: SPACING.xs + 2,
-    backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.xs,
-    overflow: 'hidden',
-  },
-  barFill: {
-    height: '100%',
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.xs,
-  },
+  barTrack: { height: SPACING.xs + 2, backgroundColor: COLORS.surface, borderRadius: BORDER_RADIUS.xs, overflow: 'hidden' },
+  barFill: { height: '100%', backgroundColor: COLORS.primary, borderRadius: BORDER_RADIUS.xs },
 });
