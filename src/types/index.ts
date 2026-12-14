@@ -9,6 +9,14 @@ export type MuscleGroup =
 
 export type DifficultyLevel = 'Başlangıç' | 'Orta' | 'İleri';
 
+export type MediaPickStatus = 'success' | 'cancelled' | 'denied' | 'error';
+
+export interface MediaPickResult {
+  status: MediaPickStatus;
+  uri?: string;
+  message?: string;
+}
+
 export interface AuthUser {
   uid: string;
   email: string;
@@ -44,6 +52,7 @@ export interface Workout {
   weightKg: number;
   durationMin: number;
   notes: string;
+  photoUri?: string;
   date: string;
 }
 
@@ -55,6 +64,7 @@ export interface WorkoutFormValues {
   weightKg: string;
   durationMin: string;
   notes: string;
+  photoUri?: string;
 }
 
 export interface WorkoutFormErrors {
@@ -70,6 +80,7 @@ export interface AthleteProfile {
   bodyWeightKg: number;
   weeklyTargetWorkouts: number;
   favoriteMuscleGroup: MuscleGroup;
+  avatarUri?: string;
 }
 
 export interface ProfileFormErrors {

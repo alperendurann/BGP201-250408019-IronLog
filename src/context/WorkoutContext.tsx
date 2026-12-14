@@ -1,6 +1,11 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import {
+  buildDefaultProfile,
+  fetchUserProfileService,
+  saveUserProfileService,
+} from '../services/profileService';
+import {
   addWorkoutService,
   deleteWorkoutService,
   fetchUserWorkoutsService,
@@ -24,13 +29,6 @@ export const MUSCLE_GROUPS: readonly MuscleGroup[] = [
   'Tüm Vücut',
 ];
 
-const DEFAULT_PROFILE: AthleteProfile = {
-  athleteName: 'Alperen Duran',
-  bodyWeightKg: 78,
-  weeklyTargetWorkouts: 4,
-  favoriteMuscleGroup: 'Göğüs',
-};
-
 export interface UpdateProfileInput {
   athleteName: string;
   bodyWeightKg: number;
@@ -41,13 +39,15 @@ export interface UpdateProfileInput {
 export interface WorkoutContextValue {
   workouts: Workout[];
   isWorkoutsLoading: boolean;
+  workoutsError: string | null;
   profile: AthleteProfile;
   stats: WorkoutSummaryStats;
   refreshWorkouts: () => Promise<void>;
   addWorkout: (input: WorkoutWritePayload) => Promise<Workout>;
   updateWorkout: (workoutId: string, input: WorkoutWritePayload) => Promise<void>;
   deleteWorkout: (workoutId: string) => Promise<void>;
-  updateProfile: (input: UpdateProfileInput) => void;
+  updateProfile: (input: UpdateProfileInput) => Promise<void>;
+  updateAvatarUri: (avatarUri: string | undefined) => Promise<void>;
   getWorkoutById: (workoutId: string) => Workout | undefined;
 }
 
@@ -65,23 +65,34 @@ export function WorkoutProvider({
   const { user } = useAuth();
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [isWorkoutsLoading, setIsWorkoutsLoading] = useState<boolean>(false);
-  const [profile, setProfile] = useState<AthleteProfile>(DEFAULT_PROFILE);
-
-  useEffect(() => {
-    if (user?.displayName) {
-      setProfile((prev) => ({ ...prev, athleteName: user.displayName }));
-    }
-  }, [user?.displayName]);
+  const [workoutsError, setWorkoutsError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<AthleteProfile>(() =>
+    buildDefaultProfile('Sporcu')
+  );
 
   const refreshWorkouts = useCallback(async (): Promise<void> => {
     if (!user) {
       setWorkouts([]);
+      setWorkoutsError(null);
+      setProfile(buildDefaultProfile('Sporcu'));
       return;
     }
+
     setIsWorkoutsLoading(true);
+    setWorkoutsError(null);
     try {
-      const items = await fetchUserWorkoutsService(user.uid);
+      const [items, loadedProfile] = await Promise.all([
+        fetchUserWorkoutsService(user.uid),
+        fetchUserProfileService(user.uid, user.displayName),
+      ]);
       setWorkouts(items);
+      setProfile(loadedProfile);
+    } catch (err: unknown) {
+      setWorkoutsError(
+        err instanceof Error
+          ? err.message
+          : 'Antrenman kayıtları yüklenirken bir hata oluştu.'
+      );
     } finally {
       setIsWorkoutsLoading(false);
     }
@@ -116,6 +127,7 @@ export function WorkoutProvider({
               weightKg: input.weightKg,
               durationMin: input.durationMin,
               notes: input.notes.trim(),
+              photoUri: input.photoUri ?? undefined,
             }
           : item
       )
@@ -128,13 +140,29 @@ export function WorkoutProvider({
     setWorkouts((prev) => prev.filter((item) => item.id !== workoutId));
   };
 
-  const updateProfile = (input: UpdateProfileInput): void => {
-    setProfile({
+  const updateProfile = async (input: UpdateProfileInput): Promise<void> => {
+    const uid = user?.uid ?? 'guest';
+    const nextProfile: AthleteProfile = {
       athleteName: input.athleteName.trim(),
       bodyWeightKg: input.bodyWeightKg,
       weeklyTargetWorkouts: input.weeklyTargetWorkouts,
       favoriteMuscleGroup: input.favoriteMuscleGroup,
-    });
+      avatarUri: profile.avatarUri,
+    };
+    const saved = await saveUserProfileService(uid, nextProfile);
+    setProfile(saved);
+  };
+
+  const updateAvatarUri = async (
+    avatarUri: string | undefined
+  ): Promise<void> => {
+    const uid = user?.uid ?? 'guest';
+    const nextProfile: AthleteProfile = {
+      ...profile,
+      avatarUri,
+    };
+    const saved = await saveUserProfileService(uid, nextProfile);
+    setProfile(saved);
   };
 
   const getWorkoutById = (workoutId: string): Workout | undefined => {
@@ -163,6 +191,7 @@ export function WorkoutProvider({
   const contextValue: WorkoutContextValue = {
     workouts,
     isWorkoutsLoading,
+    workoutsError,
     profile,
     stats,
     refreshWorkouts,
@@ -170,6 +199,7 @@ export function WorkoutProvider({
     updateWorkout,
     deleteWorkout,
     updateProfile,
+    updateAvatarUri,
     getWorkoutById,
   };
 

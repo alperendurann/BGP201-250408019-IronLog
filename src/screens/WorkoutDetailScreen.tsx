@@ -1,5 +1,5 @@
-import React from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import CustomButton from '../components/CustomButton';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 import { useWorkouts } from '../hooks/useWorkouts';
@@ -7,11 +7,14 @@ import type { RootStackScreenProps } from '../navigation/types';
 
 type Props = RootStackScreenProps<'WorkoutDetail'>;
 
+const PHOTO_HEIGHT = 220;
+
 export default function WorkoutDetailScreen({
   navigation,
   route,
 }: Props): React.JSX.Element {
   const { getWorkoutById, deleteWorkout } = useWorkouts();
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const workout = getWorkoutById(route.params.workoutId);
 
   if (!workout) {
@@ -40,6 +43,23 @@ export default function WorkoutDetailScreen({
     });
   };
 
+  const executeDelete = async (): Promise<void> => {
+    setIsDeleting(true);
+    try {
+      await deleteWorkout(workout.id);
+      navigation.goBack();
+    } catch (err: unknown) {
+      Alert.alert(
+        'Silme Hatası',
+        err instanceof Error
+          ? err.message
+          : 'Antrenman silinirken bir hata oluştu.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const handleConfirmDelete = (): void => {
     Alert.alert(
       'Antrenmanı Sil',
@@ -50,9 +70,7 @@ export default function WorkoutDetailScreen({
           text: 'Sil',
           style: 'destructive',
           onPress: () => {
-            void deleteWorkout(workout.id).then(() => {
-              navigation.goBack();
-            });
+            void executeDelete();
           },
         },
       ]
@@ -71,6 +89,17 @@ export default function WorkoutDetailScreen({
         <Text style={styles.title}>{workout.title}</Text>
         <Text style={styles.dateLabel}>Kayıt Tarihi: {workout.date}</Text>
       </View>
+
+      {workout.photoUri ? (
+        <View style={styles.photoCard}>
+          <Text style={styles.photoTitle}>İlerleme Fotoğrafı</Text>
+          <Image
+            source={{ uri: workout.photoUri }}
+            style={styles.photoImage}
+            resizeMode="cover"
+          />
+        </View>
+      ) : null}
 
       <View style={styles.metricsGrid}>
         <View style={styles.metricBox}>
@@ -94,7 +123,7 @@ export default function WorkoutDetailScreen({
       <View style={styles.volumeCard}>
         <View>
           <Text style={styles.volumeLabel}>Toplam Çalışma Hacmi</Text>
-          <Text style={styles.calorieSub}>Tahmini Harcama: {estimatedCalories} kcal</Text>
+          <Text style={styles.calorieSub}>Tahmini Harcama: {estimatedCalories} kalori</Text>
         </View>
         <Text style={styles.volumeValue}>{totalVolume} kg</Text>
       </View>
@@ -109,16 +138,19 @@ export default function WorkoutDetailScreen({
       <CustomButton
         title="Antrenman Kaydını Düzenle"
         onPress={handleEditWorkout}
+        disabled={isDeleting}
       />
       <CustomButton
         title="Bu Hareketi Tekrar Kaydet"
         variant="secondary"
         onPress={handleRepeatWorkout}
+        disabled={isDeleting}
       />
       <CustomButton
-        title="Antrenman Kaydını Sil"
+        title={isDeleting ? 'Siliniyor...' : 'Antrenman Kaydını Sil'}
         variant="danger"
         onPress={handleConfirmDelete}
+        disabled={isDeleting}
       />
     </ScrollView>
   );
@@ -154,6 +186,21 @@ const styles = StyleSheet.create({
   badgeText: { color: COLORS.primary, fontSize: FONT_SIZES.xs, fontWeight: '700' },
   title: { color: COLORS.text, fontSize: FONT_SIZES.xl, fontWeight: '800', marginBottom: SPACING.xs },
   dateLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm },
+  photoCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    gap: SPACING.sm,
+  },
+  photoTitle: { color: COLORS.text, fontSize: FONT_SIZES.md, fontWeight: '700' },
+  photoImage: {
+    width: '100%',
+    height: PHOTO_HEIGHT,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.surface,
+  },
   metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   metricBox: {
     flex: 1,

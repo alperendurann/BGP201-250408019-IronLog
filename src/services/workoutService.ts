@@ -24,6 +24,7 @@ export interface WorkoutWritePayload {
   weightKg: number;
   durationMin: number;
   notes: string;
+  photoUri?: string;
 }
 
 interface FirestoreWorkoutData {
@@ -35,13 +36,14 @@ interface FirestoreWorkoutData {
   weightKg: number;
   durationMin: number;
   notes: string;
+  photoUri?: string | null;
   date: string;
 }
 
 export const INITIAL_SEED_WORKOUTS: Workout[] = [
   {
     id: 'w-1',
-    title: 'Düz Sehpa Halter Göğüs Pres',
+    title: 'Düz Sehpa Halter Göğüs İtiş',
     muscleGroup: 'Göğüs',
     sets: 4,
     reps: 10,
@@ -74,6 +76,18 @@ export const INITIAL_SEED_WORKOUTS: Workout[] = [
   },
 ];
 
+const LEGACY_TITLE_UPGRADES: Readonly<Record<string, string>> = {
+  'Düz Sehpa Halter Göğüs Pres': 'Düz Sehpa Halter Göğüs İtiş',
+  'Romen Halter Arka Bacak Kaldırış': 'Halter ile Arka Bacak Kaldırış',
+};
+
+function normalizeCachedWorkouts(items: Workout[]): Workout[] {
+  return items.map((item) => {
+    const upgradedTitle = LEGACY_TITLE_UPGRADES[item.title];
+    return upgradedTitle ? { ...item, title: upgradedTitle } : item;
+  });
+}
+
 function getLocalStorageKey(uid: string): string {
   return `${LOCAL_WORKOUTS_PREFIX}${uid}`;
 }
@@ -97,6 +111,7 @@ export async function fetchUserWorkoutsService(uid: string): Promise<Workout[]> 
         weightKg: data.weightKg,
         durationMin: data.durationMin,
         notes: data.notes,
+        photoUri: data.photoUri ?? undefined,
         date: data.date,
       };
     });
@@ -113,7 +128,8 @@ export async function fetchUserWorkoutsService(uid: string): Promise<Workout[]> 
   }
 
   try {
-    return JSON.parse(raw) as Workout[];
+    const parsed = JSON.parse(raw) as Workout[];
+    return normalizeCachedWorkouts(parsed);
   } catch {
     return INITIAL_SEED_WORKOUTS;
   }
@@ -123,7 +139,8 @@ export async function addWorkoutService(
   uid: string,
   payload: WorkoutWritePayload
 ): Promise<Workout> {
-  const todayIso = new Date().toISOString().split('T')[0] ?? '2026-12-07';
+  const todayIso = new Date().toISOString().split('T')[0] ?? '2026-12-14';
+  const normalizedPhotoUri = payload.photoUri ?? undefined;
 
   if (IS_FIREBASE_CONFIGURED && db) {
     const docRef = await addDoc(collection(db, WORKOUTS_COLLECTION), {
@@ -135,6 +152,7 @@ export async function addWorkoutService(
       weightKg: payload.weightKg,
       durationMin: payload.durationMin,
       notes: payload.notes.trim(),
+      photoUri: normalizedPhotoUri ?? null,
       date: todayIso,
       createdAt: serverTimestamp(),
     });
@@ -149,6 +167,7 @@ export async function addWorkoutService(
       weightKg: payload.weightKg,
       durationMin: payload.durationMin,
       notes: payload.notes.trim(),
+      photoUri: normalizedPhotoUri,
       date: todayIso,
     };
   }
@@ -164,6 +183,7 @@ export async function addWorkoutService(
     weightKg: payload.weightKg,
     durationMin: payload.durationMin,
     notes: payload.notes.trim(),
+    photoUri: normalizedPhotoUri,
     date: todayIso,
   };
   await AsyncStorage.setItem(
@@ -178,6 +198,8 @@ export async function updateWorkoutService(
   workoutId: string,
   payload: WorkoutWritePayload
 ): Promise<void> {
+  const normalizedPhotoUri = payload.photoUri ?? undefined;
+
   if (IS_FIREBASE_CONFIGURED && db) {
     const workoutRef = doc(db, WORKOUTS_COLLECTION, workoutId);
     await updateDoc(workoutRef, {
@@ -188,6 +210,7 @@ export async function updateWorkoutService(
       weightKg: payload.weightKg,
       durationMin: payload.durationMin,
       notes: payload.notes.trim(),
+      photoUri: normalizedPhotoUri ?? null,
     });
     return;
   }
@@ -204,6 +227,7 @@ export async function updateWorkoutService(
           weightKg: payload.weightKg,
           durationMin: payload.durationMin,
           notes: payload.notes.trim(),
+          photoUri: normalizedPhotoUri,
         }
       : item
   );

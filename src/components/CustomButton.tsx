@@ -45,6 +45,7 @@ export default function CustomButton({
 
 const styles = StyleSheet.create({
   baseButton: {
+    width: '100%',
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.lg,
     borderRadius: BORDER_RADIUS.md,

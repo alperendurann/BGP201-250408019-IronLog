@@ -1,5 +1,13 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import CustomButton from '../components/CustomButton';
 import StatCard from '../components/StatCard';
@@ -11,9 +19,17 @@ import type { MainTabScreenProps } from '../navigation/types';
 type Props = MainTabScreenProps<'Home'>;
 
 const RECENT_LIMIT = 3;
+const MINI_AVATAR_SIZE = 44;
 
 export default function HomeScreen({ navigation }: Props): React.JSX.Element {
-  const { workouts, profile, stats } = useWorkouts();
+  const {
+    workouts,
+    isWorkoutsLoading,
+    workoutsError,
+    profile,
+    stats,
+    refreshWorkouts,
+  } = useWorkouts();
   const recentWorkouts = workouts.slice(0, RECENT_LIMIT);
   const progressRatio = Math.min(
     1,
@@ -30,9 +46,24 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.contentContainer}
+      refreshControl={
+        <RefreshControl
+          refreshing={isWorkoutsLoading}
+          onRefresh={() => void refreshWorkouts()}
+          tintColor={COLORS.primary}
+          colors={[COLORS.primary]}
+        />
+      }
     >
       <View style={styles.heroCard}>
         <View style={styles.heroTopRow}>
+          {profile.avatarUri ? (
+            <Image
+              source={{ uri: profile.avatarUri }}
+              style={styles.heroAvatar}
+              resizeMode="cover"
+            />
+          ) : null}
           <View style={styles.heroTextColumn}>
             <Text style={styles.greetingLabel}>Hoş geldin, {profile.athleteName}</Text>
             <Text style={styles.heroTitle}>Bugünkü Hedefine Odaklan</Text>
@@ -63,6 +94,17 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         </View>
       </View>
 
+      {workoutsError ? (
+        <View style={styles.errorCard}>
+          <Text style={styles.errorText}>{workoutsError}</Text>
+          <CustomButton
+            title="Tekrar Dene"
+            variant="secondary"
+            onPress={() => void refreshWorkouts()}
+          />
+        </View>
+      ) : null}
+
       <Text style={styles.sectionTitle}>Performans Özeti</Text>
       <View style={styles.statsRow}>
         <StatCard
@@ -89,7 +131,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         </View>
         <View style={styles.energyItem}>
           <Ionicons name="flame-outline" size={FONT_SIZES.md} color={COLORS.accent} />
-          <Text style={styles.energyText}>Tahmini: {estimatedCalories} kcal</Text>
+          <Text style={styles.energyText}>Tahmini: {estimatedCalories} kalori</Text>
         </View>
       </View>
 
@@ -103,11 +145,20 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         </Text>
       </View>
 
-      {recentWorkouts.length === 0 ? (
+      {isWorkoutsLoading && workouts.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.emptyText}>Antrenmanlar yükleniyor...</Text>
+        </View>
+      ) : recentWorkouts.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyText}>
             Henüz kayıtlı bir antrenman bulunmuyor. İlk antrenmanını hemen ekle!
           </Text>
+          <CustomButton
+            title="+ İlk Antrenmanını Ekle"
+            onPress={() => navigation.navigate('AddWorkout')}
+          />
         </View>
       ) : (
         recentWorkouts.map((item) => (
@@ -123,14 +174,8 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  contentContainer: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xxl,
-  },
+  screen: { flex: 1, backgroundColor: COLORS.background },
+  contentContainer: { padding: SPACING.md, paddingBottom: SPACING.xxl },
   heroCard: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.lg,
@@ -146,20 +191,21 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     marginBottom: SPACING.xs,
   },
-  heroTextColumn: {
-    flex: 1,
+  heroAvatar: {
+    width: MINI_AVATAR_SIZE,
+    height: MINI_AVATAR_SIZE,
+    borderRadius: BORDER_RADIUS.avatar,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
   },
+  heroTextColumn: { flex: 1 },
   greetingLabel: {
     color: COLORS.secondary,
     fontSize: FONT_SIZES.sm,
     fontWeight: '600',
     marginBottom: SPACING.xs,
   },
-  heroTitle: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '800',
-  },
+  heroTitle: { color: COLORS.text, fontSize: FONT_SIZES.xl, fontWeight: '800' },
   recordBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -169,11 +215,7 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.sm,
   },
-  recordBadgeText: {
-    color: COLORS.accent,
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '700',
-  },
+  recordBadgeText: { color: COLORS.accent, fontSize: FONT_SIZES.xs, fontWeight: '700' },
   heroSubtitle: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZES.sm,
@@ -187,36 +229,22 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: SPACING.md,
   },
-  progressFill: {
-    height: '100%',
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.xs,
-  },
-  heroActions: {
+  progressFill: { height: '100%', backgroundColor: COLORS.primary, borderRadius: BORDER_RADIUS.xs },
+  heroActions: { gap: SPACING.sm },
+  errorCard: {
+    backgroundColor: COLORS.errorSoft,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.error,
+    marginBottom: SPACING.md,
     gap: SPACING.sm,
   },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sectionTitle: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '700',
-    marginBottom: SPACING.sm,
-  },
-  linkText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-    marginBottom: SPACING.sm,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    marginBottom: SPACING.sm,
-  },
+  errorText: { color: COLORS.error, fontSize: FONT_SIZES.sm, fontWeight: '600' },
+  sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sectionTitle: { color: COLORS.text, fontSize: FONT_SIZES.lg, fontWeight: '700', marginBottom: SPACING.sm },
+  linkText: { color: COLORS.primary, fontSize: FONT_SIZES.sm, fontWeight: '600', marginBottom: SPACING.sm },
+  statsRow: { flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.sm },
   energyStrip: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -229,16 +257,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     marginBottom: SPACING.lg,
   },
-  energyItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  energyText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '600',
-  },
+  energyItem: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  energyText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs, fontWeight: '600' },
   emptyCard: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.md,
@@ -246,10 +266,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
+    gap: SPACING.md,
   },
-  emptyText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-    textAlign: 'center',
-  },
+  emptyText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, textAlign: 'center' },
 });

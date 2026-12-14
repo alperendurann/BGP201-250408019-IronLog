@@ -35,7 +35,7 @@ const FILTER_OPTIONS: readonly FilterOption[] = ['Tümü', ...MUSCLE_GROUPS];
 const MODE_BTN_HEIGHT = 32;
 
 export default function WorkoutListScreen({ navigation }: Props): React.JSX.Element {
-  const { workouts, isWorkoutsLoading, refreshWorkouts } = useWorkouts();
+  const { workouts, isWorkoutsLoading, workoutsError, refreshWorkouts } = useWorkouts();
   const [selectedFilter, setSelectedFilter] = useState<FilterOption>('Tümü');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [listMode, setListMode] = useState<ListMode>('flat');
@@ -121,6 +121,15 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
     </View>
   );
 
+  const refreshControlNode = (
+    <RefreshControl
+      refreshing={isWorkoutsLoading}
+      onRefresh={() => void refreshWorkouts()}
+      tintColor={COLORS.primary}
+      colors={[COLORS.primary]}
+    />
+  );
+
   return (
     <View style={styles.screen}>
       <View style={styles.topHeaderArea}>
@@ -129,14 +138,12 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
           onChangeText={setSearchQuery}
           placeholder="Antrenman veya notlarda ara..."
         />
-
         <MuscleGroupSelector
           options={FILTER_OPTIONS}
           selectedOption={selectedFilter}
           onSelect={setSelectedFilter}
           horizontal
         />
-
         <View style={styles.toolbarRow}>
           <View style={styles.modeToggleGroup}>
             <Pressable
@@ -156,7 +163,6 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
               </Text>
             </Pressable>
           </View>
-
           <Pressable onPress={cycleSortMode} style={styles.sortButton}>
             <Ionicons name="swap-vertical-outline" size={FONT_SIZES.sm} color={COLORS.secondary} />
             <Text style={styles.sortButtonText}>{sortLabel}</Text>
@@ -164,23 +170,24 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
         </View>
       </View>
 
-      {isWorkoutsLoading && workouts.length === 0 ? (
+      {workoutsError ? (
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle-outline" size={FONT_SIZES.title} color={COLORS.error} />
+          <Text style={styles.errorTitle}>Veriler Yüklenemedi</Text>
+          <Text style={styles.errorDescription}>{workoutsError}</Text>
+          <CustomButton title="Tekrar Dene" onPress={() => void refreshWorkouts()} />
+        </View>
+      ) : isWorkoutsLoading && workouts.length === 0 ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.loadingText}>Antrenman günlüğü yükleniyor...</Text>
         </View>
       ) : listMode === 'flat' ? (
         <FlatList
           data={filteredAndSortedWorkouts}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={isWorkoutsLoading}
-              onRefresh={() => void refreshWorkouts()}
-              tintColor={COLORS.primary}
-              colors={[COLORS.primary]}
-            />
-          }
+          refreshControl={refreshControlNode}
           renderItem={({ item }) => (
             <WorkoutCard workout={item} onPress={handleOpenDetail} />
           )}
@@ -192,14 +199,7 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           stickySectionHeadersEnabled={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={isWorkoutsLoading}
-              onRefresh={() => void refreshWorkouts()}
-              tintColor={COLORS.primary}
-              colors={[COLORS.primary]}
-            />
-          }
+          refreshControl={refreshControlNode}
           renderSectionHeader={({ section }) => (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionHeaderTitle}>{section.title}</Text>
@@ -253,7 +253,17 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   sortButtonText: { color: COLORS.secondary, fontSize: FONT_SIZES.xs, fontWeight: '700' },
-  loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.md },
+  loadingText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm },
+  errorContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.xl,
+    gap: SPACING.md,
+  },
+  errorTitle: { color: COLORS.error, fontSize: FONT_SIZES.lg, fontWeight: '800' },
+  errorDescription: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, textAlign: 'center' },
   listContent: { padding: SPACING.md, paddingBottom: SPACING.xxl },
   sectionHeader: {
     flexDirection: 'row',

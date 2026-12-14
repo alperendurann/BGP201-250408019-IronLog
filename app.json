@@ -1,13 +1,22 @@
 {
   "expo": {
-    "name": "BGP201-250408019-IronLog",
+    "name": "IronLog",
     "slug": "BGP201-250408019-IronLog",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D0D0F"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": ["tr"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -20,6 +29,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "IronLog ilerleme ve profil fotoğraflarını seçebilmek için galeri iznine ihtiyaç duyar.",
+          "cameraPermission": "IronLog ilerleme ve profil fotoğrafı çekebilmek için kamera iznine ihtiyaç duyar."
+        }
+      ]
+    ]
   }
 }
