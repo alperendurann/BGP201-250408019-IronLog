@@ -39,6 +39,7 @@ export default function WorkoutDetailScreen({
       params: {
         prefillTitle: workout.title,
         prefillMuscleGroup: workout.muscleGroup,
+        prefillKey: Date.now(),
       },
     });
   };

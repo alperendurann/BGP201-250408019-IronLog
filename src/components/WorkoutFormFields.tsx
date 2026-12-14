@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 import { MUSCLE_GROUPS } from '../context/WorkoutContext';
 import type { WorkoutFormErrors, WorkoutFormValues } from '../types';
@@ -90,21 +91,54 @@ export default function WorkoutFormFields({
           </View>
         ) : null}
 
+        <View
+          style={[
+            styles.groupCard,
+            formErrors.muscleGroup ? styles.groupCardError : null,
+          ]}
+        >
+          <View style={styles.groupHeaderRow}>
+            <Text style={styles.groupCardTitle}>
+              Hangi Kas Grubuna Eklemek İstiyorsun? *
+            </Text>
+            {formValues.muscleGroup ? (
+              <View style={styles.selectedPill}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={FONT_SIZES.xs}
+                  color={COLORS.accent}
+                />
+                <Text style={styles.selectedPillText}>
+                  Seçili: {formValues.muscleGroup}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.requiredPill}>
+                <Text style={styles.requiredPillText}>Seçim Gerekli</Text>
+              </View>
+            )}
+          </View>
+
+          <MuscleGroupSelector
+            options={MUSCLE_GROUPS}
+            selectedOption={formValues.muscleGroup}
+            onSelect={(group) => onChangeField('muscleGroup', group)}
+            noMargin
+          />
+
+          {formErrors.muscleGroup ? (
+            <Text style={styles.groupErrorText}>{formErrors.muscleGroup}</Text>
+          ) : null}
+        </View>
+
         <FormInput
           label="Hareket / Antrenman Adı *"
           value={formValues.title}
           onChangeText={(text) => onChangeField('title', text)}
-          placeholder="Örn: Eğimli Sehpa El Ağırlığı Göğüs İtiş"
+          placeholder="Örn: Geniş Tutuş Barfiks veya Halter Göğüs İtiş"
           errorMessage={formErrors.title}
           returnKeyType="next"
           onSubmitEditing={() => setsInputRef.current?.focus()}
-        />
-
-        <Text style={styles.groupLabel}>Hedef Kas Grubu *</Text>
-        <MuscleGroupSelector
-          options={MUSCLE_GROUPS}
-          selectedOption={formValues.muscleGroup}
-          onSelect={(group) => onChangeField('muscleGroup', group)}
         />
 
         {showPresets && onApplyPreset ? (
@@ -212,25 +246,20 @@ const styles = StyleSheet.create({
   contentContainer: { padding: SPACING.md, paddingBottom: SPACING.xxl },
   heading: { color: COLORS.text, fontSize: FONT_SIZES.xl, fontWeight: '800', marginBottom: SPACING.xs },
   subheading: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, marginBottom: SPACING.md },
-  warningBox: {
-    backgroundColor: COLORS.errorSoft,
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.error,
-  },
+  warningBox: { backgroundColor: COLORS.errorSoft, borderRadius: BORDER_RADIUS.md, padding: SPACING.md, marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.error },
   warningText: { color: COLORS.error, fontSize: FONT_SIZES.sm, fontWeight: '600' },
+  groupCard: { backgroundColor: COLORS.card, borderRadius: BORDER_RADIUS.md, padding: SPACING.md, marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.border, gap: SPACING.sm },
+  groupCardError: { borderColor: COLORS.error },
+  groupHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: SPACING.xs },
+  groupCardTitle: { color: COLORS.text, fontSize: FONT_SIZES.sm, fontWeight: '700' },
+  selectedPill: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, backgroundColor: COLORS.accentSoft, paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, borderRadius: BORDER_RADIUS.sm },
+  selectedPillText: { color: COLORS.accent, fontSize: FONT_SIZES.xs, fontWeight: '700' },
+  requiredPill: { backgroundColor: COLORS.surface, paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, borderRadius: BORDER_RADIUS.sm, borderWidth: 1, borderColor: COLORS.warning },
+  requiredPillText: { color: COLORS.warning, fontSize: FONT_SIZES.xs, fontWeight: '700' },
+  groupErrorText: { color: COLORS.error, fontSize: FONT_SIZES.xs, fontWeight: '600' },
   groupLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, fontWeight: '600', marginBottom: SPACING.sm },
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.md },
-  presetChip: {
-    backgroundColor: COLORS.card,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: BORDER_RADIUS.sm,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
+  presetChip: { backgroundColor: COLORS.card, paddingHorizontal: SPACING.md, paddingVertical: SPACING.xs, borderRadius: BORDER_RADIUS.sm, borderWidth: 1, borderColor: COLORS.border },
   presetChipText: { color: COLORS.secondary, fontSize: FONT_SIZES.xs, fontWeight: '600' },
   rowFields: { flexDirection: 'row', gap: SPACING.sm },
   halfField: { flex: 1 },

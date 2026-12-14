@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Keyboard } from 'react-native';
+import MuscleGroupPickerModal from '../components/MuscleGroupPickerModal';
 import WorkoutFormFields, { type SetRepPreset } from '../components/WorkoutFormFields';
 import { useWorkouts } from '../hooks/useWorkouts';
 import type { MainTabScreenProps } from '../navigation/types';
-import type { WorkoutFormErrors, WorkoutFormValues } from '../types';
+import type { MuscleGroup, WorkoutFormErrors, WorkoutFormValues } from '../types';
 import { hasValidationErrors, validateWorkoutForm } from '../utils/validation';
 
 type Props = MainTabScreenProps<'AddWorkout'>;
 
 const INITIAL_FORM_VALUES: WorkoutFormValues = {
   title: '',
-  muscleGroup: 'Göğüs',
+  muscleGroup: null,
   sets: '',
   reps: '',
   weightKg: '',
@@ -28,6 +29,7 @@ export default function AddWorkoutScreen({
   const [formErrors, setFormErrors] = useState<WorkoutFormErrors>({});
   const [submitWarning, setSubmitWarning] = useState<string>('');
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [isGroupModalVisible, setIsGroupModalVisible] = useState<boolean>(false);
 
   useEffect(() => {
     const prefillTitle = route.params?.prefillTitle;
@@ -41,7 +43,11 @@ export default function AddWorkoutScreen({
       setFormErrors({});
       setSubmitWarning('');
     }
-  }, [route.params?.prefillTitle, route.params?.prefillMuscleGroup]);
+  }, [
+    route.params?.prefillKey,
+    route.params?.prefillTitle,
+    route.params?.prefillMuscleGroup,
+  ]);
 
   const updateField = <K extends keyof WorkoutFormValues>(
     field: K,
@@ -61,20 +67,12 @@ export default function AddWorkoutScreen({
     setFormErrors((prev) => ({ ...prev, sets: undefined, reps: undefined }));
   };
 
-  const handleSaveWorkout = async (): Promise<void> => {
-    Keyboard.dismiss();
-    const validationErrors = validateWorkoutForm(formValues);
-    if (hasValidationErrors(validationErrors)) {
-      setFormErrors(validationErrors);
-      setSubmitWarning('Lütfen formdaki hatalı veya eksik alanları düzeltin.');
-      return;
-    }
-
+  const persistWorkout = async (targetGroup: MuscleGroup): Promise<void> => {
     setIsSaving(true);
     try {
       await addWorkout({
         title: formValues.title,
-        muscleGroup: formValues.muscleGroup,
+        muscleGroup: targetGroup,
         sets: Number(formValues.sets),
         reps: Number(formValues.reps),
         weightKg: Number(formValues.weightKg.replace(',', '.').trim()),
@@ -86,8 +84,15 @@ export default function AddWorkoutScreen({
       setFormValues(INITIAL_FORM_VALUES);
       setFormErrors({});
       setSubmitWarning('');
-      navigation.setParams({ prefillTitle: undefined, prefillMuscleGroup: undefined });
-      navigation.navigate('Workouts');
+      navigation.setParams({
+        prefillTitle: undefined,
+        prefillMuscleGroup: undefined,
+        prefillKey: undefined,
+      });
+      navigation.navigate('Workouts', {
+        focusGroup: targetGroup,
+        refreshKey: Date.now(),
+      });
     } catch (err: unknown) {
       setSubmitWarning(
         err instanceof Error ? err.message : 'Kayıt eklenirken bir hata oluştu.'
@@ -97,19 +102,61 @@ export default function AddWorkoutScreen({
     }
   };
 
+  const handleSaveWorkout = async (): Promise<void> => {
+    Keyboard.dismiss();
+    const validationErrors = validateWorkoutForm(formValues);
+    const hasOtherErrors = Object.entries(validationErrors).some(
+      ([key, val]) => key !== 'muscleGroup' && Boolean(val)
+    );
+
+    if (!formValues.muscleGroup && !hasOtherErrors) {
+      setFormErrors({});
+      setSubmitWarning('');
+      setIsGroupModalVisible(true);
+      return;
+    }
+
+    if (hasValidationErrors(validationErrors) || !formValues.muscleGroup) {
+      setFormErrors(validationErrors);
+      setSubmitWarning('Lütfen formdaki hatalı veya eksik alanları düzeltin.');
+      return;
+    }
+
+    await persistWorkout(formValues.muscleGroup);
+  };
+
+  const handleSelectGroupAndSave = async (group: MuscleGroup): Promise<void> => {
+    setIsGroupModalVisible(false);
+    updateField('muscleGroup', group);
+    await persistWorkout(group);
+  };
+
   return (
-    <WorkoutFormFields
-      heading="Yeni Antrenman Kaydı"
-      subheading="Hareket bilgilerini girerek günlük çalışma kaydını oluştur."
-      submitLabel={isSaving ? 'Kaydediliyor...' : 'Antrenmanı Kaydet'}
-      isSaving={isSaving}
-      showPresets
-      formValues={formValues}
-      formErrors={formErrors}
-      submitWarning={submitWarning}
-      onChangeField={updateField}
-      onApplyPreset={applyPreset}
-      onSubmit={() => void handleSaveWorkout()}
-    />
+    <>
+      <WorkoutFormFields
+        heading="Yeni Antrenman Kaydı"
+        subheading="Önce hedef kas grubunu seç, ardından hareket bilgilerini gir."
+        submitLabel={isSaving ? 'Kaydediliyor...' : 'Antrenmanı Kaydet'}
+        isSaving={isSaving}
+        showPresets
+        formValues={formValues}
+        formErrors={formErrors}
+        submitWarning={submitWarning}
+        onChangeField={updateField}
+        onApplyPreset={applyPreset}
+        onSubmit={() => void handleSaveWorkout()}
+      />
+      <MuscleGroupPickerModal
+        visible={isGroupModalVisible}
+        title="Hangi Kas Grubuna Eklemek İstiyorsun?"
+        subtitle={
+          formValues.title.trim()
+            ? `"${formValues.title.trim()}" hareketini kaydetmek istediğin kas grubunu seç.`
+            : 'Kaydetmek istediğin kas grubunu seç.'
+        }
+        onSelectGroup={(group) => void handleSelectGroupAndSave(group)}
+        onClose={() => setIsGroupModalVisible(false)}
+      />
+    </>
   );
 }

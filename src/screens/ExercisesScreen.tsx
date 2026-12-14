@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import CustomButton from '../components/CustomButton';
 import ExerciseCard from '../components/ExerciseCard';
+import MuscleGroupPickerModal from '../components/MuscleGroupPickerModal';
 import MuscleGroupSelector from '../components/MuscleGroupSelector';
 import SearchBar from '../components/SearchBar';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
@@ -47,6 +48,7 @@ export default function ExercisesScreen({ navigation }: Props): React.JSX.Elemen
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('Tümü');
   const [viewMode, setViewMode] = useState<ViewMode>('flat');
   const [lastUpdatedTime, setLastUpdatedTime] = useState<string>('');
+  const [pendingExercise, setPendingExercise] = useState<ApiExercise | null>(null);
 
   const loadExercises = useCallback(async (asRefresh = false): Promise<void> => {
     if (asRefresh) {
@@ -115,9 +117,19 @@ export default function ExercisesScreen({ navigation }: Props): React.JSX.Elemen
   };
 
   const handleQuickAdd = (exercise: ApiExercise): void => {
+    setPendingExercise(exercise);
+  };
+
+  const handleConfirmGroupForExercise = (group: MuscleGroup): void => {
+    if (!pendingExercise) {
+      return;
+    }
+    const targetTitle = pendingExercise.name;
+    setPendingExercise(null);
     navigation.navigate('AddWorkout', {
-      prefillTitle: exercise.name,
-      prefillMuscleGroup: exercise.muscleGroup,
+      prefillTitle: targetTitle,
+      prefillMuscleGroup: group,
+      prefillKey: Date.now(),
     });
   };
 
@@ -228,50 +240,33 @@ export default function ExercisesScreen({ navigation }: Props): React.JSX.Elemen
           ListEmptyComponent={emptyNode}
         />
       )}
+
+      <MuscleGroupPickerModal
+        visible={pendingExercise !== null}
+        subtitle={
+          pendingExercise
+            ? `"${pendingExercise.name}" hareketini hangi kas grubuna eklemek istersin?`
+            : undefined
+        }
+        recommendedGroup={pendingExercise?.muscleGroup ?? null}
+        onSelectGroup={handleConfirmGroupForExercise}
+        onClose={() => setPendingExercise(null)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.background },
-  topControls: {
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.xs,
-    backgroundColor: COLORS.background,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
+  topControls: { paddingHorizontal: SPACING.md, paddingTop: SPACING.md, paddingBottom: SPACING.xs, backgroundColor: COLORS.background, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   statusRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: SPACING.xs },
   statusText: { color: COLORS.textMuted, fontSize: FONT_SIZES.xs },
-  groupToggle: {
-    height: TOGGLE_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    paddingHorizontal: SPACING.sm + SPACING.xs,
-    borderRadius: BORDER_RADIUS.sm,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
+  groupToggle: { height: TOGGLE_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, paddingHorizontal: SPACING.sm + SPACING.xs, borderRadius: BORDER_RADIUS.sm, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border },
   groupToggleActive: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.primary },
   toggleText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs, fontWeight: '600' },
   toggleTextActive: { color: COLORS.primary, fontWeight: '700' },
   listContent: { padding: SPACING.md, paddingBottom: SPACING.xxl },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.sm,
-    borderLeftWidth: 3,
-    borderLeftColor: COLORS.primary,
-    marginBottom: SPACING.sm,
-    marginTop: SPACING.xs,
-  },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.surface, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: BORDER_RADIUS.sm, borderLeftWidth: 3, borderLeftColor: COLORS.primary, marginBottom: SPACING.sm, marginTop: SPACING.xs },
   sectionTitle: { color: COLORS.text, fontSize: FONT_SIZES.md, fontWeight: '800' },
   sectionCount: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs, fontWeight: '600' },
   stateContainer: { flex: 1, backgroundColor: COLORS.background, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.md },

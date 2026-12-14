@@ -16,6 +16,7 @@ export interface ColorPalette {
   readonly warning: string;
   readonly error: string;
   readonly errorSoft: string;
+  readonly overlay: string;
 }
 
 export interface FontSizes {
@@ -65,6 +66,7 @@ export const COLORS: ColorPalette = {
   warning: '#FFB300',
   error: '#FF5252',
   errorSoft: '#331518',
+  overlay: 'rgba(0, 0, 0, 0.72)',
 };
 
 export const FONT_SIZES: FontSizes = {

@@ -92,7 +92,7 @@ export default function RegisterScreen({ navigation }: Props): React.JSX.Element
             label="Ad Soyad *"
             value={values.fullName}
             onChangeText={(t) => updateField('fullName', t)}
-            placeholder="Örn: Alperen Duran"
+            placeholder="Adınız ve soyadınız"
             autoCapitalize="words"
             returnKeyType="next"
             onSubmitEditing={() => emailRef.current?.focus()}
@@ -104,7 +104,7 @@ export default function RegisterScreen({ navigation }: Props): React.JSX.Element
             label="E-posta Adresi *"
             value={values.email}
             onChangeText={(t) => updateField('email', t)}
-            placeholder="ornek@eposta.com"
+            placeholder="sporcu@ornek.com"
             keyboardType="email-address"
             autoCapitalize="none"
             returnKeyType="next"

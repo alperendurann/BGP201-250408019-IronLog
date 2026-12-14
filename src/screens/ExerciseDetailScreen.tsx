@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import CustomButton from '../components/CustomButton';
 import ExerciseAnimationPlayer from '../components/ExerciseAnimationPlayer';
+import MuscleGroupPickerModal from '../components/MuscleGroupPickerModal';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 import type { RootStackScreenProps } from '../navigation/types';
+import type { MuscleGroup } from '../types';
 
 type Props = RootStackScreenProps<'ExerciseDetail'>;
 
@@ -12,22 +14,26 @@ export default function ExerciseDetailScreen({
   route,
 }: Props): React.JSX.Element {
   const { exercise } = route.params;
+  const [isGroupModalVisible, setIsGroupModalVisible] = useState<boolean>(false);
 
-  const handleAddToWorkout = (): void => {
+  const handleConfirmGroup = (group: MuscleGroup): void => {
+    setIsGroupModalVisible(false);
     navigation.navigate('MainTabs', {
       screen: 'AddWorkout',
       params: {
         prefillTitle: exercise.name,
-        prefillMuscleGroup: exercise.muscleGroup,
+        prefillMuscleGroup: group,
+        prefillKey: Date.now(),
       },
     });
   };
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.contentContainer}
-    >
+    <>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={styles.contentContainer}
+      >
       <ExerciseAnimationPlayer frameUrls={exercise.frameUrls} />
 
       <View style={styles.heroCard}>
@@ -74,9 +80,18 @@ export default function ExerciseDetailScreen({
 
       <CustomButton
         title="Bu Hareketi Antrenman Günlüğüne Ekle"
-        onPress={handleAddToWorkout}
+        onPress={() => setIsGroupModalVisible(true)}
       />
     </ScrollView>
+
+      <MuscleGroupPickerModal
+        visible={isGroupModalVisible}
+        subtitle={`"${exercise.name}" hareketini hangi kas grubuna eklemek istersin?`}
+        recommendedGroup={exercise.muscleGroup}
+        onSelectGroup={handleConfirmGroup}
+        onClose={() => setIsGroupModalVisible(false)}
+      />
+    </>
   );
 }
 

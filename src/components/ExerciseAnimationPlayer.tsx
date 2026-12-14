@@ -178,7 +178,7 @@ export default function ExerciseAnimationPlayer({
               isSlowMode && styles.speedButtonTextActive,
             ]}
           >
-            {isSlowMode ? 'Yavaş' : 'Normal'}
+            {isSlowMode ? 'Yavaş' : 'Orta Hız'}
           </Text>
         </Pressable>
       </View>

@@ -7,15 +7,15 @@ export interface CuratedExerciseMeta {
 
 export const CURATED_EXERCISES_TR: Readonly<Record<string, CuratedExerciseMeta>> = {
   'Barbell_Bench_Press_-_Medium_Grip': {
-    turkishName: 'Düz Sehpa Halter Göğüs Pres',
+    turkishName: 'Düz Sehpa Halter Göğüs İtiş',
     muscleGroup: 'Göğüs',
   },
   Incline_Dumbbell_Press: {
-    turkishName: 'Eğimli Sehpa Dambıl Göğüs Pres',
+    turkishName: 'Eğimli Sehpa El Ağırlığı Göğüs İtiş',
     muscleGroup: 'Göğüs',
   },
   Dumbbell_Flyes: {
-    turkishName: 'Düz Sehpa Dambıl Göğüs Açış',
+    turkishName: 'Düz Sehpa El Ağırlığı Göğüs Açış',
     muscleGroup: 'Göğüs',
   },
   Pushups: {
@@ -27,7 +27,7 @@ export const CURATED_EXERCISES_TR: Readonly<Record<string, CuratedExerciseMeta>>
     muscleGroup: 'Göğüs',
   },
   'Dips_-_Chest_Version': {
-    turkishName: 'Paralel Bar Göğüs İtiş',
+    turkishName: 'Paralel Demir Göğüs İtiş',
     muscleGroup: 'Göğüs',
   },
   Pullups: {
@@ -43,7 +43,7 @@ export const CURATED_EXERCISES_TR: Readonly<Record<string, CuratedExerciseMeta>>
     muscleGroup: 'Sırt',
   },
   'One-Arm_Dumbbell_Row': {
-    turkishName: 'Sehpa Destekli Tek Kol Dambıl Çekiş',
+    turkishName: 'Sehpa Destekli Tek Kol El Ağırlığı Çekiş',
     muscleGroup: 'Sırt',
   },
   Seated_Cable_Rows: {
@@ -79,19 +79,19 @@ export const CURATED_EXERCISES_TR: Readonly<Record<string, CuratedExerciseMeta>>
     muscleGroup: 'Bacak',
   },
   Dumbbell_Shoulder_Press: {
-    turkishName: 'Oturarak Dambıl Omuz Pres',
+    turkishName: 'Oturarak El Ağırlığı Omuz İtiş',
     muscleGroup: 'Omuz',
   },
   Side_Lateral_Raise: {
-    turkishName: 'Ayakta Dambıl Yana Açış',
+    turkishName: 'Ayakta El Ağırlığı Yana Açış',
     muscleGroup: 'Omuz',
   },
   Standing_Military_Press: {
-    turkishName: 'Ayakta Halter Omuz Pres',
+    turkishName: 'Ayakta Halter Omuz İtiş',
     muscleGroup: 'Omuz',
   },
   Front_Dumbbell_Raise: {
-    turkishName: 'Ayakta Dambıl Öne Kaldırış',
+    turkishName: 'Ayakta El Ağırlığı Öne Kaldırış',
     muscleGroup: 'Omuz',
   },
   Face_Pull: {
@@ -103,11 +103,11 @@ export const CURATED_EXERCISES_TR: Readonly<Record<string, CuratedExerciseMeta>>
     muscleGroup: 'Kol',
   },
   Dumbbell_Alternate_Bicep_Curl: {
-    turkishName: 'Dönüşümlü Dambıl Ön Kol Bükme',
+    turkishName: 'Dönüşümlü El Ağırlığı Ön Kol Bükme',
     muscleGroup: 'Kol',
   },
   Hammer_Curls: {
-    turkishName: 'Çekiç Tutuş Dambıl Ön Kol',
+    turkishName: 'Çekiç Tutuş El Ağırlığı Ön Kol',
     muscleGroup: 'Kol',
   },
   Triceps_Pushdown: {
@@ -127,7 +127,7 @@ export const CURATED_EXERCISES_TR: Readonly<Record<string, CuratedExerciseMeta>>
     muscleGroup: 'Karın',
   },
   Hanging_Leg_Raise: {
-    turkishName: 'Barda Asılarak Bacak Kaldırma',
+    turkishName: 'Demirde Asılarak Bacak Kaldırma',
     muscleGroup: 'Karın',
   },
   Russian_Twist: {
@@ -158,15 +158,15 @@ export const CURATED_EXERCISE_ORDER: readonly string[] = Object.keys(
 
 const EQUIPMENT_LABELS_TR: Readonly<Record<string, string>> = {
   barbell: 'Halter',
-  dumbbell: 'Dambıl',
+  dumbbell: 'El Ağırlığı',
   cable: 'Kablo İstasyonu',
   machine: 'Spor Makinesi',
   'body only': 'Vücut Ağırlığı',
   kettlebells: 'Kulplu Ağırlık',
-  'e-z curl bar': 'Eğri Bar',
+  'e-z curl bar': 'Eğri Demir',
   other: 'Yardımcı Ekipman',
   bands: 'Direnç Bandı',
-  'exercise ball': 'Pilates Topu',
+  'exercise ball': 'Denge Topu',
   'medicine ball': 'Sağlık Topu',
   'foam roll': 'Silindir Köpük',
 };
@@ -176,7 +176,7 @@ const MUSCLE_NAMES_TR: Readonly<Record<string, string>> = {
   lats: 'Kanat Kasları',
   'middle back': 'Orta Sırt Kasları',
   'lower back': 'Alt Sırt ve Bel',
-  traps: 'Trapez Kasları',
+  traps: 'Üst Sırt Kasları',
   shoulders: 'Omuz Kasları',
   biceps: 'Ön Kol (Pazu)',
   triceps: 'Arka Kol Kasları',

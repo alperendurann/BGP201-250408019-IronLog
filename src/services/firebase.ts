@@ -1,5 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
+import {
+  getAuth,
+  getReactNativePersistence,
+  initializeAuth,
+  type Auth,
+} from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 const FIREBASE_API_KEY = process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? '';
@@ -22,8 +28,17 @@ let firebaseAuth: Auth | null = null;
 let firestoreDb: Firestore | null = null;
 
 if (IS_FIREBASE_CONFIGURED) {
-  firebaseApp = getApps().length > 0 ? getApp() : initializeApp(FIREBASE_CONFIG);
-  firebaseAuth = getAuth(firebaseApp);
+  const isAlreadyInitialized = getApps().length > 0;
+  firebaseApp = isAlreadyInitialized ? getApp() : initializeApp(FIREBASE_CONFIG);
+  try {
+    firebaseAuth = isAlreadyInitialized
+      ? getAuth(firebaseApp)
+      : initializeAuth(firebaseApp, {
+          persistence: getReactNativePersistence(AsyncStorage),
+        });
+  } catch {
+    firebaseAuth = getAuth(firebaseApp);
+  }
   firestoreDb = getFirestore(firebaseApp);
 }
 

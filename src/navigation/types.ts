@@ -13,12 +13,18 @@ export type AuthStackParamList = {
 
 export type MainTabParamList = {
   Home: undefined;
-  Workouts: undefined;
+  Workouts:
+    | {
+        focusGroup?: 'Tümü' | MuscleGroup;
+        refreshKey?: number;
+      }
+    | undefined;
   Exercises: undefined;
   AddWorkout:
     | {
         prefillTitle?: string;
         prefillMuscleGroup?: MuscleGroup;
+        prefillKey?: number;
       }
     | undefined;
   Profile: undefined;

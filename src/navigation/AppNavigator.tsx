@@ -32,6 +32,7 @@ const NAVIGATION_DARK_THEME: Theme = {
 const SHARED_HEADER_OPTIONS = {
   headerTitleAlign: 'center' as const,
   headerShadowVisible: false,
+  headerBackTitle: 'Geri',
   headerBackButtonDisplayMode: 'minimal' as const,
   headerStyle: { backgroundColor: COLORS.surface },
   headerTintColor: COLORS.text,

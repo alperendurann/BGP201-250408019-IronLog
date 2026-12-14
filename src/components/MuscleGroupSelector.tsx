@@ -1,12 +1,14 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 
 export interface MuscleGroupSelectorProps<T extends string> {
   options: readonly T[];
-  selectedOption: T;
+  selectedOption: T | null;
   onSelect: (option: T) => void;
   horizontal?: boolean;
+  noMargin?: boolean;
 }
 
 const CHIP_HEIGHT = 36;
@@ -16,15 +18,19 @@ export default function MuscleGroupSelector<T extends string>({
   selectedOption,
   onSelect,
   horizontal = false,
+  noMargin = false,
 }: MuscleGroupSelectorProps<T>): React.JSX.Element {
   const chips = options.map((option) => {
-    const isSelected = option === selectedOption;
+    const isSelected = selectedOption !== null && option === selectedOption;
     return (
       <Pressable
         key={option}
         onPress={() => onSelect(option)}
         style={[styles.chip, isSelected && styles.chipSelected]}
       >
+        {isSelected ? (
+          <Ionicons name="checkmark-circle" size={FONT_SIZES.sm} color={COLORS.text} />
+        ) : null}
         <Text
           numberOfLines={1}
           style={[styles.chipText, isSelected && styles.chipTextSelected]}
@@ -50,7 +56,11 @@ export default function MuscleGroupSelector<T extends string>({
     );
   }
 
-  return <View style={styles.wrapContainer}>{chips}</View>;
+  return (
+    <View style={[styles.wrapContainer, noMargin && styles.wrapNoMargin]}>
+      {chips}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -75,8 +85,13 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     marginBottom: SPACING.md,
   },
+  wrapNoMargin: {
+    marginBottom: 0,
+  },
   chip: {
     height: CHIP_HEIGHT,
+    flexDirection: 'row',
+    gap: SPACING.xs,
     backgroundColor: COLORS.surface,
     paddingHorizontal: SPACING.md,
     borderRadius: BORDER_RADIUS.pill,

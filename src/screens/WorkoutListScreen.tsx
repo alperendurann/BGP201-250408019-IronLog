@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   SectionList,
   StyleSheet,
@@ -14,6 +13,10 @@ import CustomButton from '../components/CustomButton';
 import MuscleGroupSelector from '../components/MuscleGroupSelector';
 import SearchBar from '../components/SearchBar';
 import WorkoutCard from '../components/WorkoutCard';
+import WorkoutListToolbar, {
+  type ListMode,
+  type SortMode,
+} from '../components/WorkoutListToolbar';
 import { BORDER_RADIUS, COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 import { MUSCLE_GROUPS } from '../context/WorkoutContext';
 import { useWorkouts } from '../hooks/useWorkouts';
@@ -22,8 +25,6 @@ import type { MuscleGroup, Workout } from '../types';
 
 type Props = MainTabScreenProps<'Workouts'>;
 type FilterOption = 'Tümü' | MuscleGroup;
-type ListMode = 'flat' | 'section';
-type SortMode = 'newest' | 'weight' | 'volume';
 
 interface WorkoutSection {
   title: string;
@@ -32,14 +33,24 @@ interface WorkoutSection {
 }
 
 const FILTER_OPTIONS: readonly FilterOption[] = ['Tümü', ...MUSCLE_GROUPS];
-const MODE_BTN_HEIGHT = 32;
 
-export default function WorkoutListScreen({ navigation }: Props): React.JSX.Element {
+export default function WorkoutListScreen({
+  navigation,
+  route,
+}: Props): React.JSX.Element {
   const { workouts, isWorkoutsLoading, workoutsError, refreshWorkouts } = useWorkouts();
   const [selectedFilter, setSelectedFilter] = useState<FilterOption>('Tümü');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [listMode, setListMode] = useState<ListMode>('flat');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
+
+  useEffect(() => {
+    const focusGroup = route.params?.focusGroup;
+    if (focusGroup) {
+      setSelectedFilter(focusGroup);
+      setSearchQuery('');
+    }
+  }, [route.params?.focusGroup, route.params?.refreshKey]);
 
   const filteredAndSortedWorkouts = useMemo<Workout[]>(() => {
     const queryText = searchQuery.trim().toLowerCase();
@@ -101,12 +112,16 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
     );
   };
 
-  const sortLabel =
-    sortMode === 'newest'
-      ? 'Sırala: Tarih'
-      : sortMode === 'weight'
-        ? 'Sırala: Ağırlık'
-        : 'Sırala: Hacim';
+  const handleAddFromEmpty = (): void => {
+    if (selectedFilter !== 'Tümü') {
+      navigation.navigate('AddWorkout', {
+        prefillMuscleGroup: selectedFilter,
+        prefillKey: Date.now(),
+      });
+      return;
+    }
+    navigation.navigate('AddWorkout');
+  };
 
   const renderEmpty = (): React.JSX.Element => (
     <View style={styles.emptyCard}>
@@ -114,10 +129,7 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
       <Text style={styles.emptyDescription}>
         Arama kriterine veya seçili kas grubuna uygun antrenman kaydı yok.
       </Text>
-      <CustomButton
-        title="Yeni Antrenman Ekle"
-        onPress={() => navigation.navigate('AddWorkout')}
-      />
+      <CustomButton title="Yeni Antrenman Ekle" onPress={handleAddFromEmpty} />
     </View>
   );
 
@@ -144,30 +156,12 @@ export default function WorkoutListScreen({ navigation }: Props): React.JSX.Elem
           onSelect={setSelectedFilter}
           horizontal
         />
-        <View style={styles.toolbarRow}>
-          <View style={styles.modeToggleGroup}>
-            <Pressable
-              onPress={() => setListMode('flat')}
-              style={[styles.modeBtn, listMode === 'flat' && styles.modeBtnActive]}
-            >
-              <Text style={[styles.modeBtnText, listMode === 'flat' && styles.modeBtnTextActive]}>
-                Düz Liste
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setListMode('section')}
-              style={[styles.modeBtn, listMode === 'section' && styles.modeBtnActive]}
-            >
-              <Text style={[styles.modeBtnText, listMode === 'section' && styles.modeBtnTextActive]}>
-                Kas Grubu
-              </Text>
-            </Pressable>
-          </View>
-          <Pressable onPress={cycleSortMode} style={styles.sortButton}>
-            <Ionicons name="swap-vertical-outline" size={FONT_SIZES.sm} color={COLORS.secondary} />
-            <Text style={styles.sortButtonText}>{sortLabel}</Text>
-          </Pressable>
-        </View>
+        <WorkoutListToolbar
+          listMode={listMode}
+          sortMode={sortMode}
+          onChangeListMode={setListMode}
+          onCycleSortMode={cycleSortMode}
+        />
       </View>
 
       {workoutsError ? (
@@ -226,33 +220,6 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.background,
   },
-  toolbarRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  modeToggleGroup: { flexDirection: 'row', gap: SPACING.xs },
-  modeBtn: {
-    height: MODE_BTN_HEIGHT,
-    paddingHorizontal: SPACING.sm + SPACING.xs,
-    borderRadius: BORDER_RADIUS.sm,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modeBtnActive: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.primary },
-  modeBtnText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.xs, fontWeight: '600' },
-  modeBtnTextActive: { color: COLORS.primary, fontWeight: '700' },
-  sortButton: {
-    height: MODE_BTN_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    paddingHorizontal: SPACING.sm + SPACING.xs,
-    borderRadius: BORDER_RADIUS.sm,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  sortButtonText: { color: COLORS.secondary, fontSize: FONT_SIZES.xs, fontWeight: '700' },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.md },
   loadingText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm },
   errorContainer: {

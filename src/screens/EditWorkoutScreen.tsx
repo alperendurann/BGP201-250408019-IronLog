@@ -19,7 +19,7 @@ export default function EditWorkoutScreen({
 
   const [formValues, setFormValues] = useState<WorkoutFormValues>(() => ({
     title: workout?.title ?? '',
-    muscleGroup: workout?.muscleGroup ?? 'Göğüs',
+    muscleGroup: workout?.muscleGroup ?? null,
     sets: workout ? String(workout.sets) : '',
     reps: workout ? String(workout.reps) : '',
     weightKg: workout ? String(workout.weightKg) : '',
@@ -54,7 +54,7 @@ export default function EditWorkoutScreen({
   const handleUpdate = async (): Promise<void> => {
     Keyboard.dismiss();
     const validationErrors = validateWorkoutForm(formValues);
-    if (hasValidationErrors(validationErrors)) {
+    if (hasValidationErrors(validationErrors) || !formValues.muscleGroup) {
       setFormErrors(validationErrors);
       setSubmitWarning('Lütfen formdaki hatalı veya eksik alanları düzeltin.');
       return;

@@ -58,7 +58,7 @@ export interface Workout {
 
 export interface WorkoutFormValues {
   title: string;
-  muscleGroup: MuscleGroup;
+  muscleGroup: MuscleGroup | null;
   sets: string;
   reps: string;
   weightKg: string;
@@ -69,6 +69,7 @@ export interface WorkoutFormValues {
 
 export interface WorkoutFormErrors {
   title?: string;
+  muscleGroup?: string;
   sets?: string;
   reps?: string;
   weightKg?: string;

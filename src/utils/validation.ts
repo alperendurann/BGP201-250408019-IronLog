@@ -67,6 +67,10 @@ export function validateWorkoutForm(values: WorkoutFormValues): WorkoutFormError
     errors.title = `Hareket adı en az ${MIN_TITLE_LENGTH} karakter olmalıdır.`;
   }
 
+  if (!values.muscleGroup) {
+    errors.muscleGroup = 'Lütfen hareketin ekleneceği kas grubunu seçin.';
+  }
+
   const parsedSets = Number(values.sets);
   if (!values.sets.trim()) {
     errors.sets = 'Set sayısı zorunludur.';

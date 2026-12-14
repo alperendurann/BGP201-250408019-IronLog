@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import type { AuthUser } from '../types';
 import { auth, IS_FIREBASE_CONFIGURED } from './firebase';
+import { buildDefaultProfile, saveUserProfileService } from './profileService';
 
 const LOCAL_SESSION_KEY = 'IRONLOG_ACTIVE_SESSION_V2';
 const LOCAL_USERS_KEY = 'IRONLOG_REGISTERED_USERS_V2';
@@ -19,13 +20,6 @@ interface StoredLocalAccount {
   displayName: string;
   password: string;
 }
-
-const DEFAULT_SEEDED_ACCOUNT: StoredLocalAccount = {
-  uid: 'user-alperen-250408019',
-  email: 'alperen@ornek.com',
-  displayName: 'Alperen Duran',
-  password: '123456',
-};
 
 function mapFirebaseUser(user: User): AuthUser {
   return {
@@ -48,6 +42,12 @@ function translateFirebaseAuthError(error: unknown): string {
     ) {
       return 'E-posta adresi veya şifre hatalı.';
     }
+    if (msg.includes('auth/invalid-email')) {
+      return 'Geçerli bir e-posta adresi girin.';
+    }
+    if (msg.includes('auth/operation-not-allowed')) {
+      return 'E-posta/Şifre ile giriş Firebase panelinde henüz etkinleştirilmemiş.';
+    }
     if (msg.includes('auth/weak-password')) {
       return 'Şifre çok kısa. En az 6 karakterli bir şifre belirleyin.';
     }
@@ -62,25 +62,15 @@ function translateFirebaseAuthError(error: unknown): string {
   return 'Kimlik doğrulama sırasında beklenmeyen bir hata oluştu.';
 }
 
-async function readOrSeedLocalAccounts(): Promise<StoredLocalAccount[]> {
+async function readLocalAccounts(): Promise<StoredLocalAccount[]> {
   const raw = await AsyncStorage.getItem(LOCAL_USERS_KEY);
   if (!raw) {
-    const initial = [DEFAULT_SEEDED_ACCOUNT];
-    await AsyncStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(initial));
-    return initial;
+    return [];
   }
   try {
-    const parsed = JSON.parse(raw) as StoredLocalAccount[];
-    if (parsed.length === 0) {
-      await AsyncStorage.setItem(
-        LOCAL_USERS_KEY,
-        JSON.stringify([DEFAULT_SEEDED_ACCOUNT])
-      );
-      return [DEFAULT_SEEDED_ACCOUNT];
-    }
-    return parsed;
+    return JSON.parse(raw) as StoredLocalAccount[];
   } catch {
-    return [DEFAULT_SEEDED_ACCOUNT];
+    return [];
   }
 }
 
@@ -94,7 +84,6 @@ export function subscribeToAuthChanges(
   }
 
   void (async () => {
-    await readOrSeedLocalAccounts();
     const savedRaw = await AsyncStorage.getItem(LOCAL_SESSION_KEY);
     if (savedRaw) {
       try {
@@ -126,6 +115,10 @@ export async function registerUserService(
         password
       );
       await updateProfile(credential.user, { displayName: normalizedName });
+      await saveUserProfileService(
+        credential.user.uid,
+        buildDefaultProfile(normalizedName)
+      );
       return {
         uid: credential.user.uid,
         email: normalizedEmail,
@@ -136,7 +129,7 @@ export async function registerUserService(
     }
   }
 
-  const accounts = await readOrSeedLocalAccounts();
+  const accounts = await readLocalAccounts();
   if (accounts.some((acc) => acc.email === normalizedEmail)) {
     throw new Error('Bu e-posta adresi ile zaten kayıtlı bir kullanıcı bulunuyor.');
   }
@@ -180,13 +173,13 @@ export async function loginUserService(
     }
   }
 
-  const accounts = await readOrSeedLocalAccounts();
+  const accounts = await readLocalAccounts();
   const matched = accounts.find(
     (acc) => acc.email === normalizedEmail && acc.password === password
   );
   if (!matched) {
     throw new Error(
-      'E-posta adresi veya şifre hatalı. Yeni kullanıcı oluşturabilir veya bilgilerinizi kontrol edebilirsiniz.'
+      'E-posta adresi veya şifre hatalı. Bilgilerinizi kontrol edin veya yeni hesap oluşturun.'
     );
   }
 

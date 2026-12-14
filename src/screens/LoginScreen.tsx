@@ -3,7 +3,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,7 +21,7 @@ type Props = AuthStackScreenProps<'Login'>;
 const LOGO_SIZE = 72;
 
 export default function LoginScreen({ navigation }: Props): React.JSX.Element {
-  const { login, isCloudMode } = useAuth();
+  const { login } = useAuth();
   const [values, setValues] = useState<LoginFormValues>({ email: '', password: '' });
   const [errors, setErrors] = useState<AuthFormErrors>({});
   const [authError, setAuthError] = useState<string>('');
@@ -51,12 +50,6 @@ export default function LoginScreen({ navigation }: Props): React.JSX.Element {
     }
   };
 
-  const handleFillSampleAccount = (): void => {
-    setValues({ email: 'alperen@ornek.com', password: '123456' });
-    setErrors({});
-    setAuthError('');
-  };
-
   return (
     <KeyboardAvoidingView
       style={styles.keyboardContainer}
@@ -70,21 +63,14 @@ export default function LoginScreen({ navigation }: Props): React.JSX.Element {
           <View style={styles.logoCircle}>
             <Ionicons name="fitness-outline" size={FONT_SIZES.xxl} color={COLORS.primary} />
           </View>
-          <Text style={styles.appTitle}>Antrenman Günlüğü</Text>
+          <Text style={styles.appTitle}>IronLog</Text>
           <Text style={styles.appSubtitle}>
             Hesabına giriş yap veya yeni kullanıcı oluşturarak antrenmanlarını kaydet.
           </Text>
         </View>
 
         <View style={styles.formCard}>
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>Kullanıcı Girişi</Text>
-            {!isCloudMode ? (
-              <Pressable onPress={handleFillSampleAccount} hitSlop={6}>
-                <Text style={styles.sampleFillLink}>Örnek Hesabı Doldur</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <Text style={styles.cardTitle}>Kullanıcı Girişi</Text>
 
           {authError ? (
             <View style={styles.errorBanner}>
@@ -117,7 +103,7 @@ export default function LoginScreen({ navigation }: Props): React.JSX.Element {
               setErrors((prev) => ({ ...prev, password: undefined }));
               setAuthError('');
             }}
-            placeholder="En az 6 karakter"
+            placeholder="Şifrenizi girin"
             secureTextEntry
             autoCapitalize="none"
             returnKeyType="done"
@@ -182,21 +168,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.md,
-  },
   cardTitle: {
     color: COLORS.text,
     fontSize: FONT_SIZES.lg,
     fontWeight: '700',
-  },
-  sampleFillLink: {
-    color: COLORS.secondary,
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '700',
+    marginBottom: SPACING.md,
   },
   errorBanner: {
     backgroundColor: COLORS.errorSoft,
